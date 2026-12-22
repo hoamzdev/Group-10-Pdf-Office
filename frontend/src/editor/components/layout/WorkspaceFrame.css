@@ -1,0 +1,15 @@
+
+
+.workspace-frame {
+  display: flex;
+  height: 100%;
+  flex-shrink: 0;
+  background-color: var(--c-bg);
+}
+
+@media (max-width: 48rem) {
+  .workspace-frame {
+    display: block;
+    height: auto;
+  }
+}

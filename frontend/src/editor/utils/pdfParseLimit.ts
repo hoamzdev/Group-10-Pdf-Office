@@ -1,0 +1,2 @@
+
+export const LARGE_PDF_PARSE_LIMIT = 100 * 1024 * 1024;

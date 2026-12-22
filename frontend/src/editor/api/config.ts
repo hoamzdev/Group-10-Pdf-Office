@@ -1,0 +1,183 @@
+import apiClient from "@editor/services/apiClient";
+import type { AppConfig } from "@editor/types/appConfig";
+import type { EndpointAvailabilityDetails } from "@editor/types/endpointAvailability";
+
+export const DEFAULT_APP_CONFIG: AppConfig = { enableLogin: false };
+
+const ENABLED_ENDPOINTS = new Set<string>([
+  
+  "sign",
+  "add-image",
+  "view-pdf",
+  "remove-annotations",
+  
+  "merge-pdfs",
+  "rearrange-pages",
+  "remove-pages",
+  "rotate-pdf",
+  "crop",
+  "scale-pages",
+  "multi-page-layout",
+  "pdf-to-single-page",
+  "remove-image-pdf",
+  
+  "split-pages",
+  "split-pdf-by-sections",
+  "split-by-size-or-count",
+  "split-pdf-by-chapters",
+  "split-for-poster-print",
+  
+  "add-page-numbers",
+  "remove-blanks",
+  "extract-images",
+  "compress-pdf",
+  "auto-rotate-pdf",
+  "list-attachments",
+  "add-attachments",
+  "rename-attachment",
+  "delete-attachment",
+  "extract-attachments",
+  "extract-single-attachment",
+  "batch-process-attachments",
+  
+  "add-password",
+  "remove-password",
+  "add-watermark",
+  "prepare-pdf-session",
+  "restore-pdf-protection",
+  
+  "file-to-pdf",
+  "img-to-pdf",
+  "pdf-to-img",
+  "pdf-to-text",
+  "pdf-to-rtf",
+  "pdf-to-word",
+  "pdf-to-presentation",
+  "pdf-to-csv",
+  "pdf-to-xlsx",
+  "pdf-to-markdown",
+  "pdf-to-xml",
+  "svg-to-pdf",
+  "markdown-to-pdf",
+  "cbz-to-pdf",
+  "pdf-to-cbz",
+]);
+
+const DISABLED_ENDPOINTS = [
+  "auto-split-pdf",
+  "pdf-to-html",
+  "html-to-pdf",
+  "pdf-to-pdfa",
+  "pdf-to-ua",
+  "eml-to-pdf",
+  "cbr-to-pdf",
+  "pdf-to-cbr",
+  "ebook-to-pdf",
+  "pdf-to-epub",
+  "compare",
+  "auto-redact",
+  "multi-tool",
+  "cert-sign",
+  "timestamp-pdf",
+  "add-stamp",
+  "sanitize-pdf",
+  "flatten",
+  "unlock-pdf-forms",
+  "change-permissions",
+  "create-portfolio",
+  "remove-cert-sign",
+  "form-fill",
+  "form-detection",
+  "ocr-pdf",
+  "automate",
+  "auto-rename",
+  "adjust-contrast",
+  "repair",
+  "extract-image-scans",
+  "overlay-pdf",
+  "replace-invert-pdf",
+  "show-javascript",
+  "get-info-on-pdf",
+  "accessibility-report",
+  "validate-signature",
+  "update-metadata",
+  "edit-table-of-contents",
+  "classify-and-label",
+] as const;
+
+const DISABLED_REASON = "NOT_SUPPORTED_LOCALLY" as const;
+
+const LOCAL_ENDPOINT_CATALOG: EndpointAvailabilityMap = {
+  ...Object.fromEntries(
+    Array.from(ENABLED_ENDPOINTS, (name) => [
+      name,
+      { enabled: true, reason: null },
+    ]),
+  ),
+  ...Object.fromEntries(
+    DISABLED_ENDPOINTS.map((name) => [
+      name,
+      { enabled: false, reason: DISABLED_REASON },
+    ]),
+  ),
+};
+
+const ENABLED_GROUPS = new Set<string>(["ImageMagick", "LibreOffice"]);
+
+export async function fetchAppConfig(): Promise<AppConfig> {
+  try {
+    const response = await apiClient.get<AppConfig>(
+      "/api/v1/config/app-config",
+      { suppressErrorToast: true, skipAuthRedirect: true },
+    );
+    
+    const enableLogin =
+      response.data.enableLogin ?? response.data.activeSecurity ?? false;
+    return { ...response.data, enableLogin };
+  } catch (error) {
+    
+    if ((error as { response?: { status?: number } })?.response?.status === 401)
+      return DEFAULT_APP_CONFIG;
+    throw error;
+  }
+}
+
+export type EndpointAvailabilityMap = Record<
+  string,
+  EndpointAvailabilityDetails
+>;
+
+export async function fetchEndpointsAvailability(): Promise<EndpointAvailabilityMap> {
+  return LOCAL_ENDPOINT_CATALOG;
+}
+
+export async function fetchEndpointEnabled(endpoint: string): Promise<boolean> {
+  return LOCAL_ENDPOINT_CATALOG[endpoint]?.enabled ?? false;
+}
+
+export interface FooterInfo {
+  analyticsEnabled?: boolean;
+  termsAndConditions?: string;
+  privacyPolicy?: string;
+  accessibilityStatement?: string;
+  cookiePolicy?: string;
+  impressum?: string;
+}
+
+export async function fetchFooterInfo(): Promise<FooterInfo> {
+  try {
+    const response = await apiClient.get<FooterInfo>(
+      "/api/v1/ui-data/footer-info",
+      { suppressErrorToast: true },
+    );
+    return response.data;
+  } catch (error) {
+    
+    console.error("[api/config] footer-info failed:", error);
+    throw error;
+  }
+}
+
+export async function fetchGroupEnabled(group: string): Promise<boolean> {
+  return ENABLED_GROUPS.has(group);
+}

@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: pdf-tools
+  profiles:
+    default: local
+  autoconfigure:
+    # Public processing API: do not create an implicit Basic Auth user.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      # Total multipart body, including all files and form fields.
+      max-request-size: 100MB
+      file-size-threshold: 0B
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+app:
+  ai:
+    enabled: ${AI_ENABLED:true}
+  cors:
+    # http://tauri.localhost = desktop app (Windows build), tauri://localhost = desktop app (macOS/Linux, desktop:dev)
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://tauri.localhost,tauri://localhost}
+  pdf:
+    temp-directory: ${PDF_TEMP_DIRECTORY:${java.io.tmpdir}/pdf-tools}
+    font-directories: ${PDF_FONT_DIRECTORIES:/usr/share/fonts}
+  libre-office:
+    executable: ${LIBREOFFICE_EXECUTABLE:soffice}
+    max-concurrent-processes: ${LIBREOFFICE_MAX_CONCURRENT_PROCESSES:2}
+    process-timeout: ${LIBREOFFICE_PROCESS_TIMEOUT:90s}
+    acquire-timeout: ${LIBREOFFICE_ACQUIRE_TIMEOUT:30s}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  paths-to-match: /api/v1/**

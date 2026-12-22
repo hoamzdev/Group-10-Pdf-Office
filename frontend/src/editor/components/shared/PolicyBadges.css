@@ -1,0 +1,39 @@
+
+
+.policy-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.policy-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  color: var(--c-text-muted);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  pointer-events: auto;
+}
+
+.policy-badge--lg {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.policy-badge--enforcing svg {
+  animation: policy-badge-spin 1s linear infinite;
+}
+@keyframes policy-badge-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

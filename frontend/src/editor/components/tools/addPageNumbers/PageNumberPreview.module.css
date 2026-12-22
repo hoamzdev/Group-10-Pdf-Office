@@ -1,0 +1,125 @@
+
+
+.container {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.containerWithThumbnail {
+  background-color: white;
+}
+
+.containerWithoutThumbnail {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.containerBorder {
+  border: 1px solid var(--c-border);
+}
+
+.pageThumbnail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(10%) contrast(95%) brightness(105%);
+  opacity: 0.3;
+}
+
+.quickGrid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+  padding: 8px;
+  pointer-events: auto;
+}
+
+.gridTile {
+  border: 1px dashed rgba(0, 0, 0, 0.15);
+  background-color: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  font-size: 20px;
+  user-select: none;
+  font-weight: 600;
+  position: relative;
+  padding: 8px;
+}
+
+.gridTile:nth-child(1) {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-top: 4px;
+} 
+.gridTile:nth-child(2) {
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4px;
+} 
+.gridTile:nth-child(3) {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding-top: 4px;
+} 
+.gridTile:nth-child(4) {
+  align-items: center;
+  justify-content: flex-start;
+} 
+.gridTile:nth-child(5) {
+  align-items: center;
+  justify-content: center;
+} 
+.gridTile:nth-child(6) {
+  align-items: center;
+  justify-content: flex-end;
+} 
+.gridTile:nth-child(7) {
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding-bottom: 4px;
+} 
+.gridTile:nth-child(8) {
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+} 
+.gridTile:nth-child(9) {
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding-bottom: 4px;
+} 
+
+.gridTileSelected,
+.gridTileHovered {
+  border: 2px solid var(--c-primary);
+  background-color: color-mix(in srgb, var(--c-primary) 20%, transparent);
+}
+
+.previewHeader {
+  margin-bottom: 12px;
+}
+
+.divider {
+  height: 1px;
+  background-color: var(--c-border);
+  margin-bottom: 8px;
+}
+
+.previewLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-text);
+  text-align: center;
+}
+
+.previewDisclaimer {
+  margin-top: 8px;
+  color: var(--c-text-muted);
+  font-size: 12px;
+}

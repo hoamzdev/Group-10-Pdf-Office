@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi-VN" data-theme="dark" data-app-theme="custom" data-accent="default" data-mantine-color-scheme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <base href="%BASE_URL%" />
+    <link rel="icon" href="modern-logo/favicon.ico" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="A free, private PDF editor you can run on any infrastructure."
+    />
+    <link rel="apple-touch-icon" href="modern-logo/logo192.png" />
+    <link rel="manifest" href="manifest.json" />
+    <!-- vi-VN is the sole UI locale; preload it so the download runs with JS. -->
+    <link
+      rel="preload"
+      href="locales/vi-VN/translation.toml"
+      as="fetch"
+      crossorigin
+    />
+
+    <title>HVH PDF</title>
+
+    <!-- Paint before the dev module graph or React is available. -->
+    <style>
+      html, body { margin: 0; min-height: 100%; background: #17191d; }
+      .app-boot {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: var(--c-bg, #17191d);
+        color: var(--c-text, #e7e9ee);
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .app-boot strong { font-size: 24px; font-weight: 650; letter-spacing: -.5px; }
+      .app-boot p { margin: 0; opacity: .7; }
+      .app-boot__spinner {
+        width: 24px;
+        height: 24px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        opacity: .65;
+        animation: app-boot-spin .8s linear infinite;
+      }
+      @keyframes app-boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .app-boot__spinner { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root">
+      <div class="app-boot" role="status" aria-live="polite">
+        <strong>HVH PDF</strong>
+        <span class="app-boot__spinner" aria-hidden="true"></span>
+        <p>Đang mở không gian làm việc…</p>
+      </div>
+    </div>
+    <script type="module" src="src/index.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,111 @@
+
+.column {
+  --titlebar-h: 2.5rem;
+  
+  --titlebar-body-h: calc(100dvh - var(--titlebar-h));
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  
+  overflow: clip;
+}
+
+.column > :global(.app-frame) {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  
+  overflow: clip;
+}
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  column-gap: 8px;
+  flex-shrink: 0;
+  height: var(--titlebar-h, 2.5rem);
+  padding-inline: 8px;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border-subtle);
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 60;
+}
+
+.strip[data-os="macos"] {
+  padding-inline: 4.75rem;
+}
+.strip[data-os="windows"] {
+  padding-inline: 8.625rem; 
+}
+
+.viewsSlot {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.globalsSlot {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.searchSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  
+  direction: ltr;
+}
+
+.button {
+  width: 46px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: default;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.button svg {
+  pointer-events: none;
+}
+
+.button:hover {
+  background: var(--c-hover);
+  color: var(--c-text);
+}
+
+.close:hover {
+  background: var(--c-danger);
+  color: #fff;
+}
+
+.restoreIcon {
+  
+  font-size: 13px;
+}

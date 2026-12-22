@@ -1,0 +1,16 @@
+
+
+.app-frame {
+  display: flex;
+  height: 100vh;
+  height: 100dvh; 
+  overflow: hidden;
+  background-color: var(--c-bg);
+}
+
+.app-frame__content {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+

@@ -1,0 +1,95 @@
+
+
+.sui-mantine-wrapper {
+  --input-bg: var(--c-input-bg);
+  --input-bd: var(--c-border);
+  --input-bd-focus: var(--c-primary);
+  --input-radius: var(--radius-md);
+  --input-color: var(--c-text);
+  --input-placeholder-color: var(--color-text-placeholder);
+  --input-height-sm: 1.75rem;
+  --input-height-md: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.sui-mantine-wrapper .mantine-Input-input {
+  font-size: 0.875rem;
+}
+
+.sui-mantine-dropdown [role="option"] {
+  font-size: 0.875rem;
+}
+
+.sui-mantine-wrapper[data-focused],
+.sui-mantine-wrapper:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 16%, transparent);
+}
+
+.sui-mantine-wrapper[data-invalid] {
+  --input-bd: var(--color-red);
+  --input-bd-focus: var(--color-red);
+}
+
+.sui-mantine-wrapper[data-invalid][data-focused],
+.sui-mantine-wrapper[data-invalid]:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-red) 16%, transparent);
+}
+
+.sui-mantine-wrapper[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sui-mantine-pill {
+  background: var(--c-primary-tint) !important;
+  color: var(--c-accent-text) !important;
+  border: 1px solid var(--c-primary-border) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+}
+
+.sui-mantine-pills-list {
+  min-height: var(--input-height-sm, 1.75rem);
+}
+
+.sui-mantine-control {
+  border-color: var(--c-border) !important;
+  color: var(--c-text-subtle) !important;
+}
+
+.sui-mantine-control:hover {
+  background: var(--c-hover) !important;
+  color: var(--c-text) !important;
+}
+
+.sui-mantine-wrapper .mantine-Select-section {
+  color: var(--c-text-subtle);
+}
+
+.sui-mantine-slider {
+  --slider-color: var(--c-primary);
+  --slider-track-bg: var(--c-border);
+  --slider-thumb-color: var(--c-surface);
+  --slider-thumb-bd: var(--c-primary);
+}
+
+.sui-mantine-slider:focus-within {
+  outline: none;
+}
+
+.sui-mantine-slider .mantine-Slider-thumb:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-primary) 16%, transparent);
+  outline: none;
+}
+
+.sui-mantine-slider .mantine-Slider-markLabel {
+  color: var(--c-text-subtle);
+  font-size: 0.75rem;
+}
+
+[data-mantine-color-scheme="dark"] .sui-mantine-wrapper {
+  --input-bg: var(--c-input-bg);
+  --input-bd: var(--c-border);
+  --input-color: var(--c-text);
+}

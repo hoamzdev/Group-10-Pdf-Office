@@ -1,0 +1,95 @@
+import React from "react";
+import { Box, Center } from "@mantine/core";
+import { Icon } from "@editor/ui/Icon";
+import { HVHFileStub } from "@editor/types/fileContext";
+import DocumentThumbnail from "@editor/components/shared/filePreview/DocumentThumbnail";
+import DocumentStack from "@editor/components/shared/filePreview/DocumentStack";
+import HoverOverlay from "@editor/components/shared/filePreview/HoverOverlay";
+import NavigationArrows from "@editor/components/shared/filePreview/NavigationArrows";
+
+export interface FilePreviewProps {
+  
+  file: File | HVHFileStub | null;
+  thumbnail?: string | null;
+
+  showStacking?: boolean;
+  showHoverOverlay?: boolean;
+  showNavigation?: boolean;
+
+  totalFiles?: number;
+  isAnimating?: boolean;
+
+  onFileClick?: (file: File | HVHFileStub | null) => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}
+
+const FilePreview: React.FC<FilePreviewProps> = ({
+  file,
+  thumbnail,
+  showStacking = false,
+  showHoverOverlay = false,
+  showNavigation = false,
+  totalFiles = 1,
+  isAnimating = false,
+  onFileClick,
+  onPrevious,
+  onNext,
+}) => {
+  if (!file) {
+    return (
+      <Box style={{ width: "100%", height: "100%" }}>
+        <Center style={{ width: "100%", height: "100%" }}>
+          <Icon
+            name="file"
+            size={"4rem"}
+            style={{ color: "var(--mantine-color-gray-4)", opacity: 0.6 }}
+          />
+        </Center>
+      </Box>
+    );
+  }
+
+  const hasMultipleFiles = totalFiles > 1;
+
+  const animationStyle = isAnimating
+    ? {
+        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+        transform: "scale(0.95) translateX(1.25rem)",
+        opacity: 0.7,
+      }
+    : {};
+
+  let content = (
+    <DocumentThumbnail
+      file={file}
+      thumbnail={thumbnail}
+      style={animationStyle}
+      onClick={() => onFileClick?.(file)}
+    />
+  );
+
+  if (showHoverOverlay && onFileClick) {
+    content = <HoverOverlay>{content}</HoverOverlay>;
+  }
+
+  if (showStacking) {
+    content = <DocumentStack totalFiles={totalFiles}>{content}</DocumentStack>;
+  }
+
+  if (showNavigation && hasMultipleFiles && onPrevious && onNext) {
+    content = (
+      <NavigationArrows
+        onPrevious={onPrevious}
+        onNext={onNext}
+        disabled={isAnimating}
+      >
+        {content}
+      </NavigationArrows>
+    );
+  }
+
+  return <Box style={{ width: "100%", height: "100%" }}>{content}</Box>;
+};
+
+export default FilePreview;

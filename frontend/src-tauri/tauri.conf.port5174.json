@@ -1,0 +1,7 @@
+{
+  "identifier": "hvh.pdf.dev.procfolders",
+  "build": {
+    "devUrl": "http://localhost:5174",
+    "beforeDevCommand": "node scripts/desktopWithAi.mjs --port 5174 --strictPort"
+  }
+}

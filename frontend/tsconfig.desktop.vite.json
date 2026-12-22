@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@editor/*": ["./src/editor/*"]
+    }
+  },
+  "include": [
+    "src",
+    "src/global.d.ts"
+  ],
+  "exclude": [
+    "src/editor/**/*.test.ts*",
+    "src/editor/**/*.spec.ts*"
+  ]
+}

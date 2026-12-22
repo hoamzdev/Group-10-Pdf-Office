@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "platforms": {
+    "win32-x64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/windows-x64/cli_windows_x64.exe",
+        "integrity": "sha512-c0slkP+psjufig6DKNmnTtDaqfRuZVLDq9yUWCc2UjXkMj19TXgsjnSNRlPLpHY771spyIHGLnAiss9czuTTHQ=="
+      }
+    },
+    "win32-arm64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/windows-arm/cli_windows_arm64.exe",
+        "integrity": "sha512-g1q2MHtHTb+RpElGEwT1IANJyBAL8gef/9HmPz7lUCt0wQOS2GmkU5Uhk3V2hxSnfq3mExerAf1LUZick1JLmQ=="
+      }
+    },
+    "darwin-x64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/darwin-x64/cli_mac_x64.tar.gz",
+        "integrity": "sha512-ismU8PJOCBflZB6/1RUX05L2KVcPhGLL28CKJt95YJvck5gGZwzh4Q+g3UTR4m9Si4X0//07WBIIjMqZy/rf7A=="
+      }
+    },
+    "darwin-arm64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/darwin-arm/cli_mac_arm64.tar.gz",
+        "integrity": "sha512-5vyyxFxz+zhl3X4VxBpC2TwtIBM92ZiZ9042n54lgKQM1CsjHAR5SOLUGu90AICKamS2UAKjIaWuMw9sZMA5xg=="
+      }
+    },
+    "linux-x64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/linux-x64/cli_linux_x64.tar.gz",
+        "integrity": "sha512-3lKllDd3gQBc+W4oc24V+eGYq+xsRzo2ato8lgcnmNN6YyfIr05il+m62l86FBnGhliNhdCaxZo4M1Ul2Z3IaA=="
+      }
+    },
+    "linux-arm64": {
+      "antigravity": {
+        "version": "1.5.30",
+        "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.30-6546581994995712/linux-arm/cli_linux_arm64.tar.gz",
+        "integrity": "sha512-nYzSQCF1WLa/140RKPYZciZuLahGHxwKCZ4hEEKEeGPFC8mHMjLzknsSOQFYX6qFEzdbYUzUMYgXRStBVi8Ogw=="
+      }
+    }
+  }
+}

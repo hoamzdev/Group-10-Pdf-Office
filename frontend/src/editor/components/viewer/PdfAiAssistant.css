@@ -1,0 +1,399 @@
+.pdf-ai-fab {
+  position: absolute;
+  bottom: 4.75rem;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border: 1px solid #27272a;
+  border-radius: 999px;
+  background: #141416;
+  color: #ffffff;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.pdf-ai-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 26px rgba(0, 0, 0, 0.36);
+}
+.pdf-ai-fab:focus-visible,
+.pdf-ai-icon-button:focus-visible,
+.pdf-ai-send:focus-visible,
+.pdf-ai-suggestions button:focus-visible,
+.pdf-ai-sources button:focus-visible,
+.pdf-ai-citation:focus-visible {
+  outline: 2px solid var(--c-primary, #2563eb);
+  outline-offset: 3px;
+}
+.pdf-ai-drawer {
+  background: var(--c-surface, var(--mantine-color-body));
+  border-left: 1px solid var(--c-border);
+}
+.pdf-ai-drawer-inner--desktop {
+  top: 0;
+  height: 100%;
+}
+.pdf-ai-drawer--desktop {
+  height: 100%;
+  max-height: 100%;
+}
+.pdf-ai-body {
+  height: calc(100% - 5rem);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.pdf-ai-body--desktop {
+  height: calc(100% - 5rem);
+}
+.pdf-ai-header {
+  min-height: 5rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface, var(--mantine-color-body));
+}
+.pdf-ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.pdf-ai-heading__icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.8rem;
+  color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 9%, transparent);
+}
+.pdf-ai-heading strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--c-text);
+}
+.pdf-ai-heading small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--c-text-subtle);
+}
+.pdf-ai-file {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.85rem 1rem 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--c-border-subtle, var(--c-border));
+  background: var(--c-bg);
+  border-radius: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+.pdf-ai-file > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-ai-icon-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.pdf-ai-icon-button:hover:not(:disabled) {
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+.pdf-ai-icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pdf-ai-messages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 1.25rem;
+  scrollbar-gutter: stable;
+}
+.pdf-ai-welcome {
+  padding: 2.75rem 0 1rem;
+}
+.pdf-ai-welcome__mark {
+  width: 3.6rem;
+  height: 3.6rem;
+  display: grid;
+  place-items: center;
+  color: var(--c-primary);
+  border: 1px solid color-mix(in srgb, var(--c-primary) 18%, transparent);
+  border-radius: 1.15rem;
+  background: color-mix(in srgb, var(--c-primary) 6%, transparent);
+  margin-bottom: 1.35rem;
+}
+.pdf-ai-welcome h2 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.3;
+  margin: 0 0 0.7rem;
+  color: var(--c-text);
+}
+.pdf-ai-welcome p {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--c-text-subtle);
+  margin: 0;
+}
+.pdf-ai-suggestions {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.65rem;
+}
+.pdf-ai-suggestions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.pdf-ai-suggestions button:hover:not(:disabled) {
+  background: var(--c-bg);
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+.pdf-ai-suggestions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pdf-ai-message {
+  margin-bottom: 1.35rem;
+  padding: 0 0.25rem;
+  overflow-wrap: anywhere;
+}
+.pdf-ai-message--user {
+  padding: 0.85rem 1rem;
+  margin-left: 1.5rem;
+  background: #141416;
+  border: 1px solid #27272a;
+  border-radius: 0.9rem 0.9rem 0.2rem 0.9rem;
+  color: #ffffff;
+}
+.pdf-ai-message--user .pdf-ai-message__label {
+  color: rgba(255, 255, 255, 0.72);
+}
+.pdf-ai-message--user .pdf-ai-markdown {
+  color: #ffffff;
+}
+.pdf-ai-message__label {
+  margin-bottom: 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--c-text-subtle);
+}
+.pdf-ai-message--assistant .pdf-ai-message__label {
+  color: var(--c-primary);
+}
+.pdf-ai-markdown {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--c-text);
+}
+.pdf-ai-markdown p {
+  margin: 0.4rem 0 0.7rem;
+}
+.pdf-ai-markdown > :last-child {
+  margin-bottom: 0;
+}
+.pdf-ai-markdown ul,
+.pdf-ai-markdown ol {
+  padding-left: 1.3rem;
+}
+.pdf-ai-markdown pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--c-bg);
+  border-radius: 0.5rem;
+}
+.pdf-ai-markdown table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.pdf-ai-markdown td,
+.pdf-ai-markdown th {
+  padding: 0.4rem;
+  border: 1px solid var(--c-border);
+}
+.pdf-ai-citation {
+  display: inline;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+  color: var(--c-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.pdf-ai-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0.85rem 0;
+  font-size: 0.7rem;
+  color: var(--c-text-subtle);
+}
+.pdf-ai-sources button {
+  min-width: 1.65rem;
+  min-height: 1.65rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--c-primary);
+  cursor: pointer;
+}
+.pdf-ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  color: var(--c-text-subtle);
+  font-size: 0.8rem;
+}
+.pdf-ai-composer {
+  flex-shrink: 0;
+  padding: 0.85rem 1.1rem 1rem;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+}
+.pdf-ai-selection-chip {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--c-primary) 35%, var(--c-border));
+  border-left: 3px solid var(--c-primary);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--c-primary) 6%, var(--c-bg));
+}
+.pdf-ai-selection-chip__text {
+  min-width: 0;
+  flex: 1;
+}
+.pdf-ai-selection-chip__label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--c-primary);
+  margin-bottom: 0.15rem;
+}
+.pdf-ai-selection-chip__text p {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--c-text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.pdf-ai-input-wrap {
+  position: relative;
+}
+.pdf-ai-input-wrap textarea {
+  padding-right: 3.25rem;
+  border-radius: 0.8rem;
+  background: var(--c-bg);
+  line-height: 1.6;
+}
+.pdf-ai-send {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--c-primary);
+  color: white;
+  cursor: pointer;
+}
+.pdf-ai-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pdf-ai-disclaimer {
+  margin: 0.65rem 0 0;
+  font-size: 0.65rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--c-text-subtle);
+}
+.pdf-ai-setup {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--c-border);
+  border-radius: 0.7rem;
+  background: var(--c-bg);
+}
+.pdf-ai-setup > svg {
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+  color: var(--c-primary);
+}
+.pdf-ai-setup strong {
+  font-size: 0.85rem;
+}
+.pdf-ai-setup p {
+  margin: 0.3rem 0 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--c-text-subtle);
+}
+@media (max-width: 540px) {
+  .pdf-ai-fab {
+    width: 3.25rem;
+    padding: 0.75rem;
+  }
+  .pdf-ai-fab span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdf-ai-fab {
+    transition: none;
+  }
+}

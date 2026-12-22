@@ -1,0 +1,186 @@
+import { createPortal } from "react-dom";
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useAnnotation } from "@embedpdf/plugin-annotation/react";
+import type { TrackedAnnotation } from "@embedpdf/plugin-annotation";
+import type { PdfAnnotationObject } from "@embedpdf/models";
+import type {
+  AnnotationMenuAnchor,
+  AnnotationObject,
+} from "@editor/components/viewer/viewerTypes";
+import { useActiveDocumentId } from "@editor/components/viewer/useActiveDocumentId";
+import { useViewer } from "@editor/contexts/ViewerContext";
+import { useAnnotationMenuHandlers } from "@editor/components/viewer/useAnnotationMenuHandlers";
+import { AnnotationTypeButtons } from "@editor/components/viewer/AnnotationTypeButtons";
+import "@editor/components/viewer/TextSelectionMenu.css";
+
+export interface AnnotationSelectionMenuProps {
+  documentId?: string;
+  context?: {
+    type: "annotation";
+    annotation: TrackedAnnotation<PdfAnnotationObject>;
+    pageIndex: number;
+  };
+  selected: boolean;
+  menuWrapperProps?: {
+    ref?: (node: HTMLDivElement | null) => void;
+    style?: React.CSSProperties;
+  };
+  
+  onAnchor?: (anchor: AnnotationMenuAnchor | null) => void;
+}
+
+export function AnnotationSelectionMenu(props: AnnotationSelectionMenuProps) {
+  const activeDocumentId = useActiveDocumentId();
+  if (!activeDocumentId) return null;
+  return (
+    <AnnotationSelectionMenuInner documentId={activeDocumentId} {...props} />
+  );
+}
+
+function AnnotationSelectionMenuInner({
+  documentId,
+  context,
+  selected,
+  menuWrapperProps,
+  onAnchor,
+}: AnnotationSelectionMenuProps & { documentId: string }) {
+  const annotation = context?.annotation;
+  const pageIndex = context?.pageIndex;
+  const { provides } = useAnnotation(documentId);
+  const { scrollActions } = useViewer();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
+
+  const handlers = useAnnotationMenuHandlers({
+    annotation,
+    pageIndex,
+    provides,
+    scrollActions,
+    wrapperRef,
+  });
+
+  useEffect(() => {
+    if (!selected) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement;
+      if (
+        target.closest(
+          "[data-annotation-selection-menu],[data-text-selection-menu]",
+        )
+      )
+        return;
+      if (target.closest("[data-no-interaction]")) return;
+      if (target.closest(".mantine-Popover-dropdown")) return;
+      provides?.deselectAnnotation?.();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [selected, provides]);
+
+  const setRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      wrapperRef.current = node;
+      menuWrapperProps?.ref?.(node);
+    },
+    [menuWrapperProps],
+  );
+
+  const updateAnchor = useCallback(
+    (position: { top: number; left: number }) => {
+      const id = (annotation?.object as AnnotationObject | undefined)?.id;
+      if (!onAnchor || !id || pageIndex === undefined) return;
+      onAnchor({
+        annotationId: id,
+        pageIndex,
+        top: position.top,
+        left: position.left,
+      });
+    },
+    [annotation, onAnchor, pageIndex],
+  );
+
+  useEffect(() => {
+    if (!selected || !annotation || !wrapperRef.current) {
+      setMenuPosition(null);
+      onAnchor?.(null);
+      return;
+    }
+
+    const updatePosition = () => {
+      const wrapper = wrapperRef.current;
+      if (!wrapper) {
+        setMenuPosition(null);
+        return;
+      }
+      const rect = wrapper.getBoundingClientRect();
+      const position = {
+        top: rect.bottom + 8,
+        left: rect.left + rect.width / 2,
+      };
+      setMenuPosition(position);
+      updateAnchor(position);
+    };
+
+    updatePosition();
+
+    const observer = new MutationObserver(updatePosition);
+    observer.observe(wrapperRef.current, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [selected, updateAnchor]);
+
+  if (!selected || !annotation) return null;
+
+  const menuContent = menuPosition ? (
+    <div
+      data-annotation-selection-menu
+      className="embedpdf-floating-menu"
+      style={{
+        position: "fixed",
+        top: `${menuPosition.top}px`,
+        left: `${menuPosition.left}px`,
+        transform: "translateX(-50%)",
+        pointerEvents: "auto",
+        zIndex: 10000,
+        width: "max-content",
+      }}
+    >
+      <AnnotationTypeButtons
+        {...handlers}
+        annotation={annotation}
+        documentId={documentId}
+        pageIndex={pageIndex}
+        annotationId={handlers.annotationId}
+      />
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {/* Invisible wrapper for EmbedPDF positioning — pointer-events:none so drag still works */}
+      <div
+        ref={setRef}
+        style={{
+          ...menuWrapperProps?.style,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      />
+      {typeof document !== "undefined" && menuContent
+        ? createPortal(menuContent, document.body)
+        : null}
+    </>
+  );
+}

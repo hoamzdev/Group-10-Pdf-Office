@@ -1,0 +1,3 @@
+app:
+  pdf:
+    temp-directory: ${java.io.tmpdir}/pdf-tools-test

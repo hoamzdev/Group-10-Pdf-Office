@@ -1,0 +1,60 @@
+
+@import "./accents.css";
+
+.sui-btn--icon.mantine-Button-root {
+  --button-padding-x: 0;
+  width: var(--button-height);
+  min-width: var(--button-height);
+}
+
+.sui-btn--icon .mantine-Button-section {
+  margin-inline: 0;
+}
+.sui-btn--icon .mantine-Button-label {
+  display: none;
+}
+
+.sui-btn--fat.mantine-Button-root {
+  --button-radius: 0.75rem;
+}
+
+.sui-btn--circle.mantine-Button-root {
+  --button-radius: 50%;
+}
+.sui-btn--pill.mantine-Button-root {
+  --button-radius: 9999px;
+}
+
+.sui-acc-ai.sui-btn--primary:not(:disabled):not([data-disabled]):hover,
+.sui-acc-premium.sui-btn--primary:not(:disabled):not([data-disabled]):hover {
+  filter: brightness(1.06);
+}
+
+.sui-btn--wrap .mantine-Button-label {
+  white-space: normal;
+}
+
+.sui-btn .mantine-Button-label {
+  line-height: 1.4;
+}
+
+.sui-btn.mantine-Button-root {
+  height: auto;
+  min-height: var(--button-height);
+  align-content: center;
+  
+  padding-block: var(--sui-btn-py, 0);
+}
+
+.sui-btn--no-hover:not(:disabled):not([data-disabled]):hover {
+  background: var(--button-bg, transparent) !important;
+}
+
+[data-theme="dark"] .sui-btn.mantine-Button-root:disabled:not([data-loading]),
+[data-theme="dark"]
+  .sui-btn.mantine-Button-root[data-disabled]:not([data-loading]) {
+  background: var(--c-surface-sunken);
+  color: var(--c-text-subtle);
+  border-color: transparent;
+  opacity: 1;
+}

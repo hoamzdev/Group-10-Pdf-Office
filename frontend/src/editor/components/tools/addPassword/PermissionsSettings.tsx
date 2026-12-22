@@ -1,0 +1,63 @@
+import { Stack, Checkbox, Text } from "@mantine/core";
+import { useTranslation } from "react-i18next";
+import { PermissionsParameters } from "@editor/hooks/tools/addPassword/usePermissionsParameters";
+
+interface PermissionsSettingsProps {
+  parameters: PermissionsParameters;
+  onParameterChange: <K extends keyof PermissionsParameters>(
+    key: K,
+    value: PermissionsParameters[K],
+  ) => void;
+  disabled?: boolean;
+  
+  isLoading?: boolean;
+  
+  hasReadError?: boolean;
+}
+
+const PermissionsSettings = ({
+  parameters,
+  onParameterChange,
+  disabled = false,
+  isLoading = false,
+  hasReadError = false,
+}: PermissionsSettingsProps) => {
+  const { t } = useTranslation();
+
+  return (
+    <Stack gap="sm">
+      {isLoading && (
+        <Text size="sm" role="status">
+          {t("changePermissions.loading", "Loading current permissions…")}
+        </Text>
+      )}
+      {hasReadError && (
+        <Text size="sm" role="alert">
+          {t(
+            "changePermissions.error.readFailed",
+            "Could not read this PDF's current permissions. Set the restrictions manually before applying changes.",
+          )}
+        </Text>
+      )}
+      <Stack gap="xs">
+        {(
+          Object.keys(parameters).filter((key) =>
+            key.startsWith("prevent"),
+          ) as Array<
+            Exclude<keyof PermissionsParameters, "ownerPassword" | "password">
+          >
+        ).map((key) => (
+          <Checkbox
+            key={key}
+            label={t(`changePermissions.permissions.${key}.label`, key)}
+            checked={parameters[key]}
+            onChange={(e) => onParameterChange(key, e.target.checked)}
+            disabled={disabled || isLoading}
+          />
+        ))}
+      </Stack>
+    </Stack>
+  );
+};
+
+export default PermissionsSettings;

@@ -1,0 +1,129 @@
+
+
+import { FileId } from "@editor/types/file";
+import {
+  HVHFileStub,
+  FileContextState,
+  FileContextSelectors,
+  HVHFile,
+  createHVHFile,
+} from "@editor/types/fileContext";
+
+export function createFileSelectors(
+  stateRef: React.MutableRefObject<FileContextState>,
+  filesRef: React.MutableRefObject<Map<FileId, File>>,
+): FileContextSelectors {
+  return {
+    getFile: (id: FileId) => {
+      if (!stateRef.current.files.byId[id]) return undefined;
+      const file = filesRef.current.get(id);
+      return file ? createHVHFile(file, id) : undefined;
+    },
+
+    getFiles: (ids?: FileId[]) => {
+      const currentIds = ids || stateRef.current.files.ids;
+      return currentIds
+        .filter((id) => Boolean(stateRef.current.files.byId[id]))
+        .map((id) => {
+          const file = filesRef.current.get(id);
+          return file ? createHVHFile(file, id) : undefined;
+        })
+        .filter(Boolean) as HVHFile[];
+    },
+
+    getHVHFileStub: (id: FileId) => stateRef.current.files.byId[id],
+
+    getHVHFileStubs: (ids?: FileId[]) => {
+      const currentIds = ids || stateRef.current.files.ids;
+      return currentIds
+        .map((id) => stateRef.current.files.byId[id])
+        .filter(Boolean);
+    },
+
+    getAllFileIds: () => stateRef.current.files.ids,
+
+    getSelectedFiles: () => {
+      return stateRef.current.ui.selectedFileIds
+        .map((id) => {
+          const file = filesRef.current.get(id);
+          return file ? createHVHFile(file, id) : undefined;
+        })
+        .filter(Boolean) as HVHFile[];
+    },
+
+    getSelectedHVHFileStubs: () => {
+      return stateRef.current.ui.selectedFileIds
+        .map((id) => stateRef.current.files.byId[id])
+        .filter(Boolean);
+    },
+
+    getPinnedFileIds: () => {
+      return Array.from(stateRef.current.pinnedFiles);
+    },
+
+    getPinnedFiles: () => {
+      return Array.from(stateRef.current.pinnedFiles)
+        .map((id) => {
+          const file = filesRef.current.get(id);
+          return file ? createHVHFile(file, id) : undefined;
+        })
+        .filter(Boolean) as HVHFile[];
+    },
+
+    getPinnedHVHFileStubs: () => {
+      return Array.from(stateRef.current.pinnedFiles)
+        .map((id) => stateRef.current.files.byId[id])
+        .filter(Boolean);
+    },
+
+    isFilePinned: (file: HVHFile) => {
+      return stateRef.current.pinnedFiles.has(file.fileId);
+    },
+
+    getFilesSignature: () => {
+      return stateRef.current.files.ids
+        .map((id) => {
+          const record = stateRef.current.files.byId[id];
+          return record ? `${id}:${record.size}:${record.lastModified}` : "";
+        })
+        .join("|");
+    },
+  };
+}
+
+export function buildQuickKeySet(
+  hvhFileStubs: Record<FileId, HVHFileStub>,
+): Set<string> {
+  const quickKeys = new Set<string>();
+  Object.values(hvhFileStubs).forEach((record) => {
+    if (record.quickKey) {
+      quickKeys.add(record.quickKey);
+    }
+  });
+  return quickKeys;
+}
+
+export function buildQuickKeySetFromMetadata(
+  metadata: Array<{ name: string; size: number; lastModified: number }>,
+): Set<string> {
+  const quickKeys = new Set<string>();
+  metadata.forEach((meta) => {
+    
+    const quickKey = `${meta.name}|${meta.size}|${meta.lastModified}`;
+    quickKeys.add(quickKey);
+  });
+  return quickKeys;
+}
+
+export function getPrimaryFile(
+  stateRef: React.MutableRefObject<FileContextState>,
+  filesRef: React.MutableRefObject<Map<FileId, File>>,
+): { file?: File; record?: HVHFileStub } {
+  const primaryFileId = stateRef.current.files.ids[0];
+  if (!primaryFileId) return {};
+
+  return {
+    file: filesRef.current.get(primaryFileId),
+    record: stateRef.current.files.byId[primaryFileId],
+  };
+}

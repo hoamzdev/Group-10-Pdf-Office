@@ -1,0 +1,58 @@
+import { useTranslation } from "react-i18next";
+import {
+  useToolOperation,
+  defineSingleFileTool,
+} from "@editor/hooks/tools/shared/useToolOperation";
+import {
+  objectToFormData,
+  type ToolApiParams,
+  type ToolEndpoint,
+} from "@editor/hooks/tools/shared/toolApiMapping";
+import { createStandardErrorHandler } from "@editor/utils/toolErrorHandler";
+import {
+  validateRemovePagesParameters,
+  RemovePagesParameters,
+  defaultParameters,
+} from "@editor/hooks/tools/removePages/useRemovePagesParameters";
+
+const ENDPOINT = "/api/v1/general/remove-pages" satisfies ToolEndpoint;
+type RemovePagesApiParams = ToolApiParams[typeof ENDPOINT];
+
+export const removePagesToApiParams = (
+  parameters: RemovePagesParameters,
+): RemovePagesApiParams => ({
+  pageNumbers: parameters.pageNumbers.replace(/\s+/g, ""),
+});
+
+export const removePagesFromApiParams = (
+  apiParams: RemovePagesApiParams,
+): Partial<RemovePagesParameters> => ({
+  pageNumbers: apiParams.pageNumbers ?? defaultParameters.pageNumbers,
+});
+
+export const buildRemovePagesFormData = (
+  parameters: RemovePagesParameters,
+  file: File,
+): FormData =>
+  objectToFormData(removePagesToApiParams(parameters), { fileInput: file });
+
+export const removePagesOperationConfig = defineSingleFileTool({
+  validateParams: validateRemovePagesParameters,
+  buildFormData: buildRemovePagesFormData,
+  toApiParams: removePagesToApiParams,
+  fromApiParams: removePagesFromApiParams,
+  operationType: "removePages",
+  endpoint: ENDPOINT,
+  defaultParameters,
+});
+
+export const useRemovePagesOperation = () => {
+  const { t } = useTranslation();
+
+  return useToolOperation<RemovePagesParameters>({
+    ...removePagesOperationConfig,
+    getErrorMessage: createStandardErrorHandler(
+      t("removePages.error.failed", "Failed to remove pages"),
+    ),
+  });
+};

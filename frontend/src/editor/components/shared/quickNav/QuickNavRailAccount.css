@@ -1,0 +1,57 @@
+
+
+.quick-nav-rail-account {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  
+  margin-top: var(--space-2);
+  
+  padding-bottom: 0.3125rem;
+}
+
+.quick-nav-settings-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+}
+.quick-nav-settings-button:hover {
+  background: var(--c-surface-hover, var(--c-surface));
+  color: var(--c-text);
+}
+.quick-nav-settings-button:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 3px;
+}
+.quick-nav-rail-account[data-active] .quick-nav-settings-button {
+  color: var(--c-primary);
+  background: color-mix(in srgb, var(--c-primary) 10%, transparent);
+  border-color: color-mix(in srgb, var(--c-primary) 15%, transparent);
+}
+
+.quick-nav-rail-avatar-target {
+  display: inline-flex;
+}
+
+.quick-nav-rail-avatar {
+  border: none;
+  padding: 0;
+  user-select: none;
+}
+
+.quick-nav-rail-avatar:focus-visible {
+  outline: 0.125rem solid var(--c-primary);
+  outline-offset: 0.125rem;
+}
+
+.quick-nav-rail-account[data-active] .quick-nav-rail-avatar {
+  box-shadow: 0 0 0 0.125rem var(--c-accent-fg, var(--c-primary));
+}

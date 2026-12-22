@@ -1,0 +1,72 @@
+import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { useFolders } from "@editor/contexts/FolderContext";
+import { useFilesPage } from "@editor/contexts/FilesPageContext";
+import { useFileHandler } from "@editor/hooks/useFileHandler";
+import { writeIntoMount } from "@editor/services/mountWrites";
+import { folderKind } from "@editor/types/folder";
+
+export function useLibraryUpload() {
+  const { t } = useTranslation();
+  const folders = useFolders();
+  const { currentFolderId } = folders;
+  const { addFiles } = useFileHandler();
+  const {
+    currentTab,
+    refresh,
+    bumpDiskRevision,
+    setCurrentTab,
+    setOriginFilter,
+    setSearch,
+  } = useFilesPage();
+
+  return useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      const target =
+        currentTab === "all" || currentTab === "cloud" ? currentFolderId : null;
+      const targetFolder = target ? folders.foldersById.get(target) : undefined;
+      if (targetFolder && folderKind(targetFolder) === "local") {
+        const { failedCount } = await writeIntoMount(
+          targetFolder.directory,
+          files.map((file) => ({ name: file.name, bytes: async () => file })),
+        );
+        if (failedCount > 0) {
+          folders.setError(
+            t("filesPage.moveIntoMountFailed", {
+              count: failedCount,
+              defaultValue:
+                "{{count}} file(s) could not be written into the folder.",
+            }),
+          );
+        }
+        bumpDiskRevision();
+        return;
+      }
+      const added = await addFiles(files, {
+        selectFiles: false,
+        skipWorkspaceDispatch: true,
+        ...(target ? { folderId: target } : {}),
+      });
+      const fileIds = added.map((f) => f.fileId);
+      await refresh();
+      if (target === null && fileIds.length > 0) {
+        setCurrentTab("recent");
+        setOriginFilter("all");
+        setSearch("");
+      }
+    },
+    [
+      addFiles,
+      currentFolderId,
+      currentTab,
+      folders,
+      refresh,
+      bumpDiskRevision,
+      setCurrentTab,
+      setOriginFilter,
+      setSearch,
+      t,
+    ],
+  );
+}

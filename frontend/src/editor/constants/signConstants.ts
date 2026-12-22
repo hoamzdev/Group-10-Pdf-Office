@@ -1,0 +1,13 @@
+
+export const PLACEMENT_ACTIVATION_DELAY = 60; 
+export const FILE_SWITCH_ACTIVATION_DELAY = 80;
+
+export const MAX_PREVIEW_WIDTH_RATIO = 0.35; 
+export const MAX_PREVIEW_HEIGHT_RATIO = 0.35; 
+export const MAX_PREVIEW_WIDTH_REM = 15; 
+export const MAX_PREVIEW_HEIGHT_REM = 10; 
+export const MIN_SIGNATURE_DIMENSION_REM = 0.75; 
+export const OVERLAY_EDGE_PADDING_REM = 0.25;
+
+export const HORIZONTAL_PADDING_RATIO = 0.8;
+export const VERTICAL_PADDING_RATIO = 0.6;

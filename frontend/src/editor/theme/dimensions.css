@@ -1,0 +1,70 @@
+
+
+:root {
+  
+  --space-0: 0;
+  --space-0_5: 0.125rem; 
+  --space-1: 0.25rem; 
+  --space-1_5: 0.375rem; 
+  --space-2: 0.5rem; 
+  --space-3: 0.75rem; 
+  --space-4: 1rem; 
+  --space-5: 1.25rem; 
+  --space-6: 1.5rem; 
+  --space-8: 2rem;
+
+  --space-xs: var(--space-1); 
+  --space-sm: var(--space-2); 
+  --space-md: var(--space-4); 
+  --space-lg: var(--space-6); 
+  --space-xl: var(--space-8);
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+
+  --radius-nav: 0.625rem;
+  --nav-gutter: 0.5rem;
+  
+  --nav-rail-w: 3rem;
+  
+  --nav-header-h: 3rem;
+  --sidebar-w: 16.25rem;
+  --sidebar-collapsed-w: var(--nav-rail-w);
+
+  --footer-height: 2rem;
+  --landing-stack-w: 224px;
+  --landing-stack-h: 176px;
+
+  --font-sans:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
+    sans-serif;
+  --font-mono:
+    "SF Mono", "Fira Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-brand: "Alumni Sans", "Inter", sans-serif;
+
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --motion-fast: 0.15s ease;
+  --motion-base: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-slow: 0.3s ease;
+  --motion-enter: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-spring: 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  --fullscreen-anim-duration-in: 0.28s;
+  --fullscreen-anim-duration-out: 0.22s;
+  
+  --wings-ms: 220ms;
+
+  --z-dropdown: 25;
+  --z-drawer: 50;
+  --z-popover: 150;
+  --z-toast: 200;
+  
+  --z-fullscreen-icon-svg: 1;
+  --z-toolpicker-star: 1;
+  --z-fullscreen-surface: 1200;
+}

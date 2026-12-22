@@ -1,0 +1,525 @@
+import React, { useState, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
+import { Group, Loader, Menu, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { useTranslation } from "react-i18next";
+import { Icon } from "@editor/ui/Icon";
+import type { FileId } from "@editor/types/file";
+import { FileDocIcon } from "@editor/components/shared/FileDocIcon";
+import {
+  PolicyBadges,
+  type FileItemPolicyRef,
+} from "@editor/components/shared/PolicyBadges";
+import { getFileDocVariant } from "@editor/components/shared/filePreview/getFileTypeIcon";
+import { useLazyThumbnail } from "@editor/hooks/useLazyThumbnail";
+import { useInViewport } from "@editor/hooks/useInViewport";
+import { useFileActionIcons } from "@editor/hooks/useFileActionIcons";
+import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
+import { formatFileSize, IMAGE_EXTENSIONS } from "@editor/utils/fileUtils";
+import "@editor/components/shared/FileSidebarFileItem.css";
+import { privateContentClassName } from "@editor/components/shared/privateContentClassName";
+
+export function getFileExtension(name: string): string {
+  const parts = name.split(".");
+  return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : "";
+}
+
+export type DateGroup =
+  | "today"
+  | "yesterday"
+  | "thisWeek"
+  | "thisMonth"
+  | "older";
+
+export function getDateGroup(lastModified: number | undefined): DateGroup {
+  if (!lastModified) return "older";
+  const now = new Date();
+  const today = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const d = new Date(lastModified);
+  const fileDay = new Date(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+  ).getTime();
+  const daysAgo = (today - fileDay) / 86400000;
+  if (daysAgo < 1) return "today";
+  if (daysAgo < 2) return "yesterday";
+  if (daysAgo < 7) return "thisWeek";
+  if (daysAgo < 30) return "thisMonth";
+  return "older";
+}
+
+export function formatFileDate(lastModifiedTs: number): string {
+  const lastModified = lastModifiedTs ? new Date(lastModifiedTs) : new Date();
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const fileDay = new Date(
+    lastModified.getFullYear(),
+    lastModified.getMonth(),
+    lastModified.getDate(),
+  );
+
+  if (fileDay.getTime() === today.getTime()) {
+    return lastModified
+      .toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+      .toLowerCase();
+  }
+  if (fileDay.getTime() === yesterday.getTime()) {
+    return "Yesterday";
+  }
+  const weekAgo = new Date(today);
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  if (fileDay >= weekAgo) {
+    return lastModified.toLocaleDateString("en-US", { weekday: "long" });
+  }
+  return lastModified.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getSidebarFileIcon(ext: string): React.ReactElement {
+  return (
+    <FileDocIcon
+      className="file-sidebar-file-icon"
+      variant={getFileDocVariant(ext)}
+    />
+  );
+}
+
+export interface FileItemProps {
+  fileId: FileId;
+  name: string;
+  size?: number;
+  lastModified?: number;
+  isSelected: boolean;
+  isActive: boolean;
+  isViewedInViewer: boolean;
+  isToolSkipped?: boolean;
+  thumbnailUrl?: string;
+  isEncrypted?: boolean;
+  onClick: (fileId: FileId) => void;
+  onEyeClick: (fileId: FileId, e: React.MouseEvent) => void;
+  
+  policies?: FileItemPolicyRef[];
+  
+  primaryLabel?: string;
+  
+  onDelete?: (fileId: FileId) => void;
+  
+  onDownload?: (fileId: FileId) => void;
+  
+  onRename?: (fileId: FileId) => void;
+  
+  onDuplicate?: (fileId: FileId) => void;
+  
+  onOpenInNewWindow?: (fileId: FileId) => void;
+  
+  onVersionHistory?: (fileId: FileId) => void;
+  
+  hasVersionHistory?: boolean;
+  
+  dataUnavailable?: boolean;
+  
+  isDamaged?: boolean;
+}
+
+function FileMenuItem({
+  disabledReason,
+  icon,
+  color,
+  onClick,
+  children,
+}: {
+  disabledReason?: React.ReactNode;
+  icon: React.ReactNode;
+  color?: string;
+  onClick: (e: React.MouseEvent) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tooltip
+      label={disabledReason}
+      disabled={!disabledReason}
+      position="left"
+      offset={6}
+      withArrow
+    >
+      {/* Disabled items swallow pointer events, so the tooltip needs a live wrapper. */}
+      <div>
+        <Menu.Item
+          disabled={Boolean(disabledReason)}
+          color={color}
+          leftSection={icon}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick(e);
+          }}
+        >
+          {children}
+        </Menu.Item>
+      </div>
+    </Tooltip>
+  );
+}
+
+export const FileItem = React.memo(function FileItem({
+  fileId,
+  name,
+  size,
+  lastModified,
+  isSelected,
+  isActive,
+  isViewedInViewer,
+  isToolSkipped = false,
+  dataUnavailable,
+  isDamaged = false,
+  thumbnailUrl,
+  isEncrypted,
+  onClick,
+  onEyeClick,
+  policies = [],
+  primaryLabel,
+  onDelete,
+  onDownload,
+  onRename,
+  onDuplicate,
+  onOpenInNewWindow,
+  onVersionHistory,
+  hasVersionHistory = false,
+}: FileItemProps) {
+  const { t } = useTranslation();
+  const toolSkipReason = isToolSkipped
+    ? t("files.notIncludedInToolRun", "Not included in this tool run")
+    : undefined;
+  const terminology = useFileActionTerminology();
+  const downloadIcon = useFileActionIcons().download;
+  const ext = getFileExtension(name);
+  const dateLabel = lastModified ? formatFileDate(lastModified) : "";
+  const typeLabel = ext ? ext.toUpperCase() : "File";
+  const metaLine = [typeLabel, size ? formatFileSize(size) : null, dateLabel]
+    .filter(Boolean)
+    .join(" · ");
+
+  const policyEnforcing = policies.some((p) => p.enforcing);
+  const enforcingTooltip = (action: string): React.ReactNode => (
+    <Stack gap={6} py={2} w={200}>
+      <Group gap={6} wrap="nowrap">
+        <Icon name="shield" size={13} />
+        <Text size="xs" fw={600}>
+          {t(
+            "policy.blockingAction",
+            "{{action}} blocked while enforcing policy, please wait...",
+            { action },
+          )}
+        </Text>
+      </Group>
+      <Loader size="xs" />
+    </Stack>
+  );
+
+  const blockedReason = (
+    action: string,
+    needsBytes = true,
+  ): React.ReactNode | null => {
+    if (policyEnforcing) return enforcingTooltip(action);
+    if (needsBytes && dataUnavailable)
+      return t(
+        "fileSidebar.fileItem.dataLostTooltip",
+        "Couldn't find this file's contents. Add it again to keep working with it.",
+      );
+    return null;
+  };
+
+  const viewerLabel = isViewedInViewer
+    ? t("fileSidebar.fileItem.closeViewer", "Close viewer")
+    : t("fileSidebar.fileItem.openInViewer", "Open in viewer");
+
+  const useRasterThumb = ext === "pdf" || IMAGE_EXTENSIONS.has(ext);
+  const itemRef = useRef<HTMLDivElement>(null);
+  const isNearViewport = useInViewport(itemRef);
+  const resolvedThumbnail = useLazyThumbnail(
+    fileId,
+    size ?? 0,
+    useRasterThumb ? thumbnailUrl : undefined,
+    isEncrypted,
+    isNearViewport,
+  );
+
+  const [hoverRect, setHoverRect] = useState<DOMRect | null>(null);
+  const [menuOpened, setMenuOpened] = useState(false);
+
+  const handleMouseEnter = useCallback(() => {
+    setHoverRect(itemRef.current?.getBoundingClientRect() ?? null);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => setHoverRect(null), []);
+
+  const thumbPos =
+    hoverRect && resolvedThumbnail && !menuOpened
+      ? {
+          top: hoverRect.top + hoverRect.height / 2,
+          left: hoverRect.right + 10,
+        }
+      : null;
+
+  return (
+    <>
+      <div
+        ref={itemRef}
+        data-tool-skipped={isToolSkipped}
+        title={toolSkipReason}
+        aria-description={toolSkipReason}
+        className={`file-sidebar-file-item${isSelected ? " selected" : ""}${isActive ? " active" : ""}${isViewedInViewer ? " viewed" : ""}`}
+        onClick={() => onClick(fileId)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => e.key === "Enter" && onClick(fileId)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div className="file-sidebar-file-icon-wrapper">
+          {getSidebarFileIcon(ext)}
+        </div>
+        <div className="file-sidebar-file-info">
+          <span
+            className={`file-sidebar-file-name${isSelected ? " selected" : ""} ${privateContentClassName}`}
+          >
+            {name}
+          </span>
+          <span className="file-sidebar-file-meta-row">
+            <span className="file-sidebar-file-meta">
+              {primaryLabel ? (
+                <>
+                  {primaryLabel}
+                  {primaryLabel && dateLabel ? " • " : ""}
+                  {dateLabel}
+                </>
+              ) : (
+                <>
+                  {dateLabel}
+                  {dateLabel && typeLabel ? " · " : ""}
+                  {typeLabel}
+                </>
+              )}
+            </span>
+            {dataUnavailable && (
+              <Tooltip
+                label={t(
+                  "fileSidebar.fileItem.dataLostTooltip",
+                  "Couldn't find this file's contents. Add it again to keep working with it.",
+                )}
+                withArrow
+                position="top"
+              >
+                <span className="file-sidebar-datalost-badge" data-no-select>
+                  <Icon name="circle-alert" size={"0.85rem"} />
+                  {t("fileSidebar.fileItem.dataLost", "Data lost")}
+                </span>
+              </Tooltip>
+            )}
+            {isDamaged && !dataUnavailable && (
+              <Tooltip
+                label={t(
+                  "damagedPdf.description",
+                  "This PDF is damaged and can't be opened.",
+                )}
+                withArrow
+                position="top"
+              >
+                <span className="file-sidebar-datalost-badge" data-no-select>
+                  <Icon name="circle-alert" size={"0.85rem"} />
+                  {t("damagedPdf.label", "Damaged")}
+                </span>
+              </Tooltip>
+            )}
+            <PolicyBadges policies={policies} />
+          </span>
+        </div>
+        <div className="file-sidebar-file-actions">
+          <ActionIcon
+            variant="tertiary"
+            size="sm"
+            className="file-sidebar-eye-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEyeClick(fileId, e);
+            }}
+            tabIndex={-1}
+            aria-label={viewerLabel}
+          >
+            <Icon
+              name="eye"
+              size={"1.1rem"}
+              className="file-sidebar-eye-open"
+            />
+            <Icon
+              name="eye-off"
+              size={"1.1rem"}
+              className="file-sidebar-eye-closed"
+            />
+          </ActionIcon>
+          <Menu
+            position="bottom-end"
+            withinPortal
+            shadow="md"
+            width={220}
+            onChange={setMenuOpened}
+          >
+            <Menu.Target>
+              <ActionIcon
+                variant="tertiary"
+                size="sm"
+                className="file-sidebar-kebab-btn"
+                onClick={(e) => e.stopPropagation()}
+                tabIndex={-1}
+                aria-label={t(
+                  "fileSidebar.fileItem.moreActions",
+                  "More actions",
+                )}
+              >
+                <Icon name="ellipsis-vertical" size={"1.1rem"} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown onClick={(e) => e.stopPropagation()}>
+              {/* Rows truncate long names; the menu header is where the whole
+                  name (and the size the row has no space for) is readable. */}
+              <Menu.Label className="file-sidebar-kebab-header">
+                <span
+                  className={`file-sidebar-kebab-header-name ${privateContentClassName}`}
+                >
+                  {name}
+                </span>
+                <span className="file-sidebar-kebab-header-meta">
+                  {metaLine}
+                </span>
+              </Menu.Label>
+
+              <FileMenuItem
+                disabledReason={blockedReason(viewerLabel)}
+                icon={
+                  isViewedInViewer ? (
+                    <Icon name="eye-off" size={16} />
+                  ) : (
+                    <Icon name="eye" size={16} />
+                  )
+                }
+                onClick={(e) => onEyeClick(fileId, e)}
+              >
+                {viewerLabel}
+              </FileMenuItem>
+
+              {onOpenInNewWindow && (
+                <FileMenuItem
+                  disabledReason={blockedReason(
+                    t("openInNewWindow", "Open in new window"),
+                  )}
+                  icon={<Icon name="external-link" size={16} />}
+                  onClick={() => onOpenInNewWindow(fileId)}
+                >
+                  {t("openInNewWindow", "Open in new window")}
+                </FileMenuItem>
+              )}
+
+              {(onDownload || onRename || onDuplicate) && <Menu.Divider />}
+
+              {onDownload && (
+                <FileMenuItem
+                  disabledReason={blockedReason(terminology.download)}
+                  icon={<Icon name={downloadIcon} size={16} />}
+                  onClick={() => onDownload(fileId)}
+                >
+                  {terminology.download}
+                </FileMenuItem>
+              )}
+
+              {onRename && (
+                <FileMenuItem
+                  disabledReason={blockedReason(
+                    t("fileSidebar.fileItem.rename", "Rename"),
+                    false,
+                  )}
+                  icon={<Icon name="file-pen" size={16} />}
+                  onClick={() => onRename(fileId)}
+                >
+                  {t("fileSidebar.fileItem.rename", "Rename")}
+                </FileMenuItem>
+              )}
+
+              {onDuplicate && (
+                <FileMenuItem
+                  disabledReason={blockedReason(
+                    t("fileSidebar.fileItem.duplicate", "Duplicate"),
+                  )}
+                  icon={<Icon name="copy" size={16} />}
+                  onClick={() => onDuplicate(fileId)}
+                >
+                  {t("fileSidebar.fileItem.duplicate", "Duplicate")}
+                </FileMenuItem>
+              )}
+
+              {hasVersionHistory && onVersionHistory && <Menu.Divider />}
+
+              {hasVersionHistory && onVersionHistory && (
+                <FileMenuItem
+                  disabledReason={blockedReason(
+                    t("fileSidebar.fileItem.versionHistory", "Version history"),
+                    false,
+                  )}
+                  icon={<Icon name="rotate-ccw-clock" size={16} />}
+                  onClick={() => onVersionHistory(fileId)}
+                >
+                  {t("fileSidebar.fileItem.versionHistory", "Version history")}
+                </FileMenuItem>
+              )}
+
+              {onDelete && (
+                <>
+                  <Menu.Divider />
+                  <FileMenuItem
+                    disabledReason={blockedReason(
+                      t("fileSidebar.fileItem.delete", "Delete"),
+                      false,
+                    )}
+                    color="red"
+                    icon={<Icon name="trash" size={16} />}
+                    onClick={() => onDelete(fileId)}
+                  >
+                    {t("fileSidebar.fileItem.delete", "Delete")}
+                  </FileMenuItem>
+                </>
+              )}
+            </Menu.Dropdown>
+          </Menu>
+        </div>
+      </div>
+
+      {useRasterThumb &&
+        thumbPos &&
+        resolvedThumbnail &&
+        createPortal(
+          <div
+            className={`file-sidebar-thumb-tooltip ${privateContentClassName}`}
+            style={{ top: thumbPos.top, left: thumbPos.left }}
+          >
+            <img
+              src={resolvedThumbnail}
+              alt=""
+              className="file-sidebar-thumb-img"
+            />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+});

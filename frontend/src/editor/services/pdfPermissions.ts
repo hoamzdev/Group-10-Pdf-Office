@@ -1,0 +1,52 @@
+import {
+  signedPdfEditsBlocked,
+  type PdfAccess,
+} from "@editor/services/pdfAccessService";
+import { PdfPermissionFlag } from "@embedpdf/models";
+
+type PermissionAccess = Pick<
+  PdfAccess,
+  "encrypted" | "ownerAuthenticated" | "permissions"
+> &
+  Partial<Pick<PdfAccess, "honorOwnerPasswords" | "encryptionRevision">>;
+
+export function hasPdfPermissionOverride(
+  access: Partial<PdfAccess> | undefined,
+): boolean {
+  return (
+    access?.ownerAuthenticated === true || access?.honorOwnerPasswords === false
+  );
+}
+
+export function pdfAllows(
+  access: PermissionAccess | undefined,
+  flag: PdfPermissionFlag,
+): boolean {
+  if (!access) return false;
+  if (
+    access.encryptionRevision === 2 &&
+    flag === PdfPermissionFlag.AssembleDocument
+  )
+    flag = PdfPermissionFlag.ModifyContents;
+  if (
+    access.encryptionRevision === 2 &&
+    flag === PdfPermissionFlag.PrintHighQuality
+  )
+    flag = PdfPermissionFlag.Print;
+  return (
+    !access.encrypted ||
+    hasPdfPermissionOverride(access) ||
+    (access.permissions & flag) !== 0
+  );
+}
+
+export function canPrintPdf(access: PermissionAccess | undefined): boolean {
+  return (
+    pdfAllows(access, PdfPermissionFlag.Print) &&
+    pdfAllows(access, PdfPermissionFlag.PrintHighQuality)
+  );
+}
+
+export function pdfEditingLocked(access: PdfAccess | undefined): boolean {
+  return !access || access.encrypted || signedPdfEditsBlocked(access);
+}

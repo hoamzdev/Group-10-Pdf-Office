@@ -1,0 +1,109 @@
+.pdf-ai-result-modal {
+  height: 96dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pdf-ai-result-header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--c-border);
+  padding: 1rem 1.25rem;
+}
+.pdf-ai-result-heading {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  color: var(--c-primary);
+}
+.pdf-ai-result-heading strong {
+  display: block;
+  color: var(--c-text);
+  font-size: 0.95rem;
+}
+.pdf-ai-result-heading small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--c-text-subtle);
+}
+.pdf-ai-result-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--c-surface);
+}
+.pdf-ai-result-loading {
+  flex: 1;
+  gap: 0.75rem;
+}
+.pdf-ai-result-error {
+  padding: 1.25rem;
+  display: grid;
+  gap: 1rem;
+}
+.pdf-ai-result-picker {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--c-border);
+}
+.pdf-ai-result-picker > :first-child {
+  min-width: 0;
+  flex: 1;
+  max-width: 32rem;
+}
+.pdf-ai-result-viewer {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.pdf-ai-result-viewer > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.pdf-ai-result-unsupported {
+  flex: 1;
+  padding: 2rem;
+}
+.pdf-ai-result-toolbar {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  z-index: 50;
+  pointer-events: none;
+}
+.pdf-ai-result-toolbar > * {
+  pointer-events: auto;
+}
+.pdf-ai-result-footer {
+  flex-shrink: 0;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--c-border);
+}
+@media (max-width: 640px) {
+  .pdf-ai-result-heading small {
+    display: none;
+  }
+  .pdf-ai-result-picker {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.75rem;
+  }
+  .pdf-ai-result-picker > :first-child {
+    max-width: none;
+  }
+  .pdf-ai-result-footer {
+    padding: 0.75rem;
+  }
+}

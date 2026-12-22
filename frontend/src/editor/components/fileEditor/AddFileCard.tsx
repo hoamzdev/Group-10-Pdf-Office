@@ -1,0 +1,129 @@
+import { useState } from "react";
+import { Menu, Tooltip } from "@mantine/core";
+import { useTranslation } from "react-i18next";
+import { useFilesModalContext } from "@editor/contexts/FilesModalContext";
+import { useAppConfig } from "@editor/contexts/AppConfigContext";
+import { useFileActionTerminology } from "@editor/hooks/useFileActionTerminology";
+import { useIsPhone } from "@editor/hooks/useIsMobile";
+import { useProcessingFolderCreation } from "@editor/hooks/useProcessingFolderCreation";
+import { usePoliciesEnabled } from "@editor/components/policies";
+import { useIsWorkbenchFileDragOver } from "@editor/components/layout/useWorkbenchFileDrop";
+import MobileUploadModal from "@editor/components/shared/MobileUploadModal";
+import { ActionIcon } from "@editor/ui/ActionIcon";
+import { Button } from "@editor/ui/Button";
+import { Icon } from "@editor/ui/Icon";
+import { Logo } from "@editor/ui/Logo";
+import styles from "@editor/components/fileEditor/AddFileCard.module.css";
+
+interface AddFileCardProps {
+  
+  onFilesSelected: (files: File[]) => void;
+}
+
+const AddFileCard = ({ onFilesSelected }: AddFileCardProps) => {
+  const { t } = useTranslation();
+  const terminology = useFileActionTerminology();
+  const { openFilesModal } = useFilesModalContext();
+  const { config } = useAppConfig();
+  const isPhone = useIsPhone();
+  const folderCreation = useProcessingFolderCreation();
+  const signedIn = usePoliciesEnabled();
+  const isFileDragOver = useIsWorkbenchFileDragOver();
+  const [mobileUploadOpen, setMobileUploadOpen] = useState(false);
+  const showMobileUpload = Boolean(config?.enableMobileScanner) && !isPhone;
+  const moreOptionsLabel = t(
+    "fileEditor.addCard.moreOptions",
+    "More upload options",
+  );
+
+  return (
+    <div className={styles.cell}>
+      <div
+        className={styles.card}
+        data-testid="add-file-card"
+        data-drag-over={isFileDragOver || undefined}
+      >
+        {showMobileUpload && (
+          <div className={styles.more}>
+            <Menu position="bottom-end" withinPortal>
+              {/* Tooltip outside the target: inside it, Mantine forwards the
+                  menu's aria-expanded/haspopup onto the tooltip element. */}
+              <Tooltip label={moreOptionsLabel} withArrow>
+                <Menu.Target>
+                  <ActionIcon
+                    variant="tertiary"
+                    accent="neutral"
+                    size="sm"
+                    aria-label={moreOptionsLabel}
+                  >
+                    <Icon name="ellipsis" size="1.1rem" />
+                  </ActionIcon>
+                </Menu.Target>
+              </Tooltip>
+              <Menu.Dropdown>
+                <Menu.Item
+                  leftSection={<Icon name="qr-code" size="1rem" />}
+                  onClick={() => setMobileUploadOpen(true)}
+                >
+                  {terminology.mobileUpload}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </div>
+        )}
+
+        <Logo variant="iconOnly" iconHeight="2.75rem" />
+
+        <div className={styles.controls}>
+          <div className={styles.actions}>
+            <Button
+              fat
+              fullWidth
+              leftSection={<Icon name="plus" size="1rem" />}
+              onClick={() => openFilesModal()}
+            >
+              {terminology.addFiles}
+            </Button>
+            {folderCreation.open && (
+              <Tooltip
+                label={t(
+                  "processingFolders.setup.signInRequired",
+                  "Sign in to set up folder processing",
+                )}
+                disabled={signedIn}
+                withArrow
+              >
+                {/* Wrapper keeps the tooltip on hover while the button is
+                    disabled, since a disabled button takes no pointer events. */}
+                <span className={styles.buttonWrap}>
+                  <Button
+                    fat
+                    fullWidth
+                    variant="secondary"
+                    disabled={!signedIn}
+                    leftSection={<Icon name="folder-plus" size="1rem" />}
+                    onClick={() => folderCreation.open?.()}
+                  >
+                    {t("processingFolders.setup.title")}
+                  </Button>
+                </span>
+              </Tooltip>
+            )}
+          </div>
+          <div className={styles.hint}>
+            {t("fileEditor.addCard.dropHint", "or drop files anywhere")}
+          </div>
+        </div>
+      </div>
+
+      <MobileUploadModal
+        opened={mobileUploadOpen}
+        onClose={() => setMobileUploadOpen(false)}
+        onFilesReceived={onFilesSelected}
+      />
+      {folderCreation.dialog}
+    </div>
+  );
+};
+
+export default AddFileCard;

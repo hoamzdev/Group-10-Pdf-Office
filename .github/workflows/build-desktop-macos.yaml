@@ -1,0 +1,110 @@
+name: Build macOS Desktop (.dmg / .app)
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend_url:
+        description: "Backend URL baked into the desktop app (hidden from users)"
+        required: true
+        default: "http://localhost:8081"
+  push:
+    branches:
+      - master
+      - "product/**"
+    paths:
+      - "frontend/**"
+      - ".github/workflows/build-desktop-macos.yaml"
+    tags:
+      - "desktop-v*"
+
+jobs:
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            arch-label: arm64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            arch-label: x64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      BACKEND_URL_INPUT: ${{ inputs.backend_url || 'http://localhost:8081' }}
+      GOOGLE_DRIVE_DESKTOP_CLIENT_ID: ${{ secrets.VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_ID || vars.VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_ID || '' }}
+      GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET: ${{ secrets.VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET || '' }}
+      TAURI_ENV_TARGET_TRIPLE: ${{ matrix.target }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri
+          key: ${{ matrix.target }}
+
+      - name: Configure desktop backend URL
+        shell: bash
+        run: |
+          if [ -z "${GOOGLE_DRIVE_DESKTOP_CLIENT_ID}" ]; then
+            echo "::error::Missing VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_ID. Set it in repository Actions secrets or variables before building."
+            exit 1
+          fi
+          if [ -z "${GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET}" ]; then
+            echo "::error::Missing repository secret VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET. Set the secret for the Desktop OAuth client before building."
+            exit 1
+          fi
+          echo "VITE_DESKTOP_BACKEND_URL=${BACKEND_URL_INPUT}" > .env.desktop.local
+          echo "VITE_DESKTOP_LOCK_SERVER=true" >> .env.desktop.local
+          echo "VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_ID=${GOOGLE_DRIVE_DESKTOP_CLIENT_ID}" >> .env.desktop.local
+          echo "Google Drive Desktop Client ID: configured"
+          echo "VITE_GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET=${GOOGLE_DRIVE_DESKTOP_CLIENT_SECRET}" >> .env.desktop.local
+          echo "Google Drive Desktop Client Secret: configured"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Test desktop Google Drive build validation
+        run: node --test scripts/desktopGoogleDriveConfig.test.mjs
+
+      - name: Test AI runtime packaging
+        run: npm run desktop:test-ai-bundle
+
+      - name: Cache verified AI runtime payloads
+        uses: actions/cache@v4
+        with:
+          path: frontend/src-tauri/runtime/ai
+          key: ai-runtime-${{ matrix.target }}-${{ hashFiles('frontend/scripts/ai-runtime.lock.json', 'frontend/scripts/prepareAiRuntime.mjs') }}
+
+      - name: Prepare verified bundled AI runtimes
+        run: npm run desktop:prepare-ai -- ${{ matrix.target }}
+
+      - name: Build Tauri macOS installers (.dmg / .app)
+        run: npm run desktop:build -- --target ${{ matrix.target }} --bundles dmg,app
+
+      - name: Upload macOS installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hvh-pdf-macos-${{ matrix.arch-label }}-installer
+          path: |
+            frontend/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            frontend/src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app
+          if-no-files-found: error
