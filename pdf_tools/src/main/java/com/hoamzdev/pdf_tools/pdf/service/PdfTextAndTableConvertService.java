@@ -1,5 +1,8 @@
 package com.hoamzdev.pdf_tools.pdf.service;
 
+import java.awt.Font;
+import java.awt.font.FontRenderContext;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,6 +45,13 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class PdfTextAndTableConvertService {
     private static final Pattern PLAIN_NUMBER = Pattern.compile("-?(?:0|[1-9]\\d*)(?:\\.\\d+)?");
+    private static final FontRenderContext DOCX_FONT_RENDER_CONTEXT =
+            new FontRenderContext(new AffineTransform(), true, true);
+    private static final java.util.Set<String> STANDARD_DOCX_FONTS = java.util.Set.of(
+            "arial", "calibri", "cambria", "times new roman", "georgia", "courier new",
+            "verdana", "tahoma", "trebuchet ms", "segoe ui", "consolas",
+            "liberation sans", "liberation serif", "liberation mono",
+            "dejavu sans", "dejavu serif", "dejavu sans mono", "noto sans", "noto serif");
 
     private final PdfDocumentLoader loader;
     private final PageSelectionParser pageParser;
@@ -696,70 +706,99 @@ public class PdfTextAndTableConvertService {
                     <Default Extension="png" ContentType="image/png"/>
                     <Default Extension="xml" ContentType="application/xml"/>
                     <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+                    <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
                     </Types>""");
             writeZipText(zos, "_rels/.rels", """
                     <?xml version="1.0" encoding="UTF-8"?>
                     <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
                     <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
                     </Relationships>""");
+            writeZipText(zos, "word/styles.xml", """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                    <w:docDefaults>
+                    <w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault>
+                    <w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>
+                    </w:docDefaults>
+                    </w:styles>""");
             StringBuilder xml = new StringBuilder("""
                     <?xml version="1.0" encoding="UTF-8"?>
                     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
                     xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-                    xmlns:v="urn:schemas-microsoft-com:vml"><w:body>""");
-            StringBuilder rels = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+                    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+                    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+                    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>""");
+            StringBuilder rels = new StringBuilder(
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                    + "<Relationship Id=\"rIdStyles\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>");
             PDFRenderer fullRenderer = new PDFRenderer(document);
             PDFRenderer backgroundRenderer = createBackgroundOnlyRenderer(document);
             for (int p = 0; p < document.getNumberOfPages(); p++) {
                 PDRectangle box = PdfPageService.effectiveRotatedBox(document.getPage(p));
-                List<List<GlyphCluster>> rows = splitWordColumns(groupGlyphsByRow(collectGlyphs(document, p + 1)));
-                BufferedImage bg = rows.isEmpty()
-                        ? fullRenderer.renderImageWithDPI(p, 150f)
-                        : backgroundRenderer.renderImageWithDPI(p, 150f);
-                boolean embedBg = rows.isEmpty() || hasNonWhitePixels(bg);
+                List<List<GlyphCluster>> rawRows = groupGlyphsByRow(collectGlyphs(document, p + 1));
+                boolean hasText = !rawRows.isEmpty();
+                BufferedImage bg = hasText
+                        ? backgroundRenderer.renderImageWithDPI(p, 150f)
+                        : fullRenderer.renderImageWithDPI(p, 150f);
+                boolean embedBg = !hasText || hasNonWhitePixels(bg);
                 if (embedBg) {
-                    String image = "page" + (p + 1);
-                    zos.putNextEntry(new ZipEntry("word/media/" + image + ".png"));
+                    int pageNum = p + 1;
+                    String relId = "rIdPage" + pageNum;
+                    String imageName = "page" + pageNum + ".png";
+                    zos.putNextEntry(new ZipEntry("word/media/" + imageName));
                     ImageIO.write(bg, "png", zos);
                     zos.closeEntry();
-                    rels.append("<Relationship Id=\"").append(image)
+                    rels.append("<Relationship Id=\"").append(relId)
                             .append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/")
-                            .append(image).append(".png\"/>");
-                    xml.append("<w:p><w:r><w:pict><v:rect id=\"").append(image)
-                            .append("\" stroked=\"f\" style=\"position:absolute;margin-left:0;margin-top:0;width:")
-                            .append(box.getWidth()).append("pt;height:").append(box.getHeight())
-                            .append("pt;z-index:-251658240;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\">")
-                            .append("<v:imagedata r:id=\"").append(image).append("\"/></v:rect></w:pict></w:r></w:p>");
+                            .append(imageName).append("\"/>");
+                    long cx = Math.max(1L, Math.round(box.getWidth() * 12700.0));
+                    long cy = Math.max(1L, Math.round(box.getHeight() * 12700.0));
+                    xml.append("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/></w:pPr>")
+                            .append("<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"0\" behindDoc=\"1\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">")
+                            .append("<wp:simplePos x=\"0\" y=\"0\"/>")
+                            .append("<wp:positionH relativeFrom=\"page\"><wp:posOffset>0</wp:posOffset></wp:positionH>")
+                            .append("<wp:positionV relativeFrom=\"page\"><wp:posOffset>0</wp:posOffset></wp:positionV>")
+                            .append("<wp:extent cx=\"").append(cx).append("\" cy=\"").append(cy).append("\"/>")
+                            .append("<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>")
+                            .append("<wp:wrapNone/>")
+                            .append("<wp:docPr id=\"").append(pageNum).append("\" name=\"page").append(pageNum).append("\"/>")
+                            .append("<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>")
+                            .append("<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">")
+                            .append("<pic:pic><pic:nvPicPr><pic:cNvPr id=\"").append(pageNum).append("\" name=\"").append(imageName).append("\"/><pic:cNvPicPr/></pic:nvPicPr>")
+                            .append("<pic:blipFill><a:blip r:embed=\"").append(relId).append("\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>")
+                            .append("<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"").append(cx).append("\" cy=\"").append(cy).append("\"/></a:xfrm>")
+                            .append("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>")
+                            .append("</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>");
                 }
                 bg.flush();
-                for (List<GlyphCluster> row : rows) {
-                    GlyphCluster first = row.get(0);
-                    float right = (float) row.stream().mapToDouble(g -> g.x() + g.width()).max().orElse(first.x());
-                    float frameWidthPt = Math.min(box.getWidth() - first.x(), (right - first.x()) + Math.max(8f, first.fontSize() * 0.8f));
-                    xml.append("<w:p><w:pPr><w:framePr w:wrap=\"none\" w:hAnchor=\"page\" w:vAnchor=\"page\" w:x=\"")
-                            .append(Math.round(first.x() * 20)).append("\" w:y=\"")
-                            .append(Math.round(Math.max(0, first.y() - first.fontSize()) * 20))
-                            .append("\" w:w=\"").append(Math.max(20, Math.round(frameWidthPt * 20)))
-                            .append("\"/><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>");
-                    GlyphCluster previous = null;
-                    StringBuilder run = new StringBuilder();
-                    GlyphCluster style = null;
-                    for (GlyphCluster glyph : row) {
-                        if (style != null && !sameStyle(style, glyph)) {
-                            appendWordRun(xml, style, run.toString());
-                            run.setLength(0);
+                for (List<GlyphCluster> rawRow : rawRows) {
+                    List<List<GlyphCluster>> segments = splitWordColumns(List.of(rawRow));
+                    for (int s = 0; s < segments.size(); s++) {
+                        List<GlyphCluster> row = segments.get(s);
+                        GlyphCluster first = row.get(0);
+                        float right = (float) row.stream().mapToDouble(g -> g.x() + g.width()).max().orElse(first.x());
+                        float pdfWidthPt = Math.max(1f, right - first.x());
+                        float maxRightPt = (s + 1 < segments.size())
+                                ? Math.max(right, segments.get(s + 1).get(0).x() - 4f)
+                                : box.getWidth();
+                        float availableWidthPt = Math.max(pdfWidthPt, maxRightPt - first.x());
+                        float frameWidthPt = Math.min(
+                                box.getWidth() - first.x(),
+                                Math.max(pdfWidthPt + Math.max(12f, first.fontSize() * 1.2f), availableWidthPt));
+
+                        List<WordRun> runs = buildWordRuns(row);
+                        int widthScalePct = computeDocxWidthScalePct(runs, pdfWidthPt, frameWidthPt);
+
+                        xml.append("<w:p><w:pPr><w:framePr w:wrap=\"none\" w:hAnchor=\"page\" w:vAnchor=\"page\" w:x=\"")
+                                .append(Math.round(first.x() * 20)).append("\" w:y=\"")
+                                .append(Math.round(Math.max(0, first.y() - first.fontSize()) * 20))
+                                .append("\" w:w=\"").append(Math.max(20, Math.round(frameWidthPt * 20)))
+                                .append("\"/><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>");
+                        for (WordRun wordRun : runs) {
+                            appendWordRun(xml, wordRun.style(), wordRun.text(), widthScalePct);
                         }
-                        if (previous != null && glyph.x() - previous.x() - previous.width()
-                                > Math.max(1.8f, glyph.fontSize() * 0.22f)
-                                && !previous.text().endsWith(" ") && !glyph.text().startsWith(" ")) {
-                            run.append(' ');
-                        }
-                        run.append(glyph.text());
-                        style = glyph;
-                        previous = glyph;
+                        xml.append("</w:p>");
                     }
-                    if (style != null) appendWordRun(xml, style, run.toString());
-                    xml.append("</w:p>");
                 }
                 String section = "<w:sectPr><w:type w:val=\"nextPage\"/><w:pgSz w:w=\""
                         + Math.round(box.getWidth() * 20) + "\" w:h=\"" + Math.round(box.getHeight() * 20)
@@ -828,8 +867,88 @@ public class PdfTextAndTableConvertService {
         return segments;
     }
 
-    private static void appendWordRun(StringBuilder xml, GlyphCluster style, String text) {
-        String family = escapeXml(style.fontFamily());
+    private static List<WordRun> buildWordRuns(List<GlyphCluster> row) {
+        List<WordRun> runs = new ArrayList<>();
+        GlyphCluster previous = null;
+        GlyphCluster style = null;
+        StringBuilder run = new StringBuilder();
+        for (GlyphCluster glyph : row) {
+            if (style != null && !sameStyle(style, glyph)) {
+                runs.add(new WordRun(style, run.toString()));
+                run.setLength(0);
+            }
+            if (previous != null && glyph.x() - previous.x() - previous.width()
+                    > Math.max(1.8f, glyph.fontSize() * 0.22f)
+                    && !previous.text().endsWith(" ") && !glyph.text().startsWith(" ")) {
+                run.append(' ');
+            }
+            run.append(glyph.text());
+            style = glyph;
+            previous = glyph;
+        }
+        if (style != null) {
+            runs.add(new WordRun(style, run.toString()));
+        }
+        return runs;
+    }
+
+    private static String mapDocxFontFamily(String family) {
+        if (family == null || family.isBlank()) {
+            return "Arial";
+        }
+        String lower = family.trim().toLowerCase(Locale.ROOT);
+        if (STANDARD_DOCX_FONTS.contains(lower)) {
+            return family.trim();
+        }
+        if (lower.contains("mono") || lower.contains("courier") || lower.contains("code")
+                || lower.contains("consolas") || lower.contains("menlo") || lower.contains("inconsolata")) {
+            return "Courier New";
+        }
+        if (lower.contains("serif") && !lower.contains("sans")) {
+            return "Times New Roman";
+        }
+        if (lower.contains("times") || lower.contains("garamond") || lower.contains("palatino")
+                || lower.contains("georgia") || lower.contains("cambria") || lower.contains("baskerville")) {
+            return "Times New Roman";
+        }
+        return "Arial";
+    }
+
+    private static String resolveMeasurementFontFamily(String docxFamily) {
+        Font probe = new Font(docxFamily, Font.PLAIN, 12);
+        if (probe.getFamily().equalsIgnoreCase(docxFamily)) {
+            return docxFamily;
+        }
+        String lower = docxFamily.toLowerCase(Locale.ROOT);
+        if (lower.equals("times new roman")) return "Liberation Serif";
+        if (lower.equals("courier new")) return "Liberation Mono";
+        return "Liberation Sans";
+    }
+
+    private static int computeDocxWidthScalePct(List<WordRun> runs, float pdfWidthPt, float frameWidthPt) {
+        double measuredWidthPt = 0.0;
+        for (WordRun run : runs) {
+            GlyphCluster style = run.style();
+            String family = resolveMeasurementFontFamily(mapDocxFontFamily(style.fontFamily()));
+            int awtStyle = Font.PLAIN;
+            if (style.bold()) awtStyle |= Font.BOLD;
+            if (style.italic()) awtStyle |= Font.ITALIC;
+            Font font = new Font(family, awtStyle, 100).deriveFont(Math.max(1f, style.fontSize()));
+            measuredWidthPt += font.getStringBounds(run.text(), DOCX_FONT_RENDER_CONTEXT).getWidth();
+        }
+        if (measuredWidthPt <= 0.1) {
+            return 100;
+        }
+        double targetWidthPt = Math.min(frameWidthPt * 0.96, pdfWidthPt * 1.03);
+        if (measuredWidthPt <= targetWidthPt) {
+            return 100;
+        }
+        int pct = (int) Math.floor((targetWidthPt / measuredWidthPt) * 100.0);
+        return Math.max(65, Math.min(100, pct));
+    }
+
+    private static void appendWordRun(StringBuilder xml, GlyphCluster style, String text, int widthScalePct) {
+        String family = escapeXml(mapDocxFontFamily(style.fontFamily()));
         xml.append("<w:r><w:rPr><w:rFonts w:ascii=\"").append(family)
                 .append("\" w:hAnsi=\"").append(family)
                 .append("\" w:eastAsia=\"").append(family)
@@ -839,7 +958,12 @@ public class PdfTextAndTableConvertService {
         if (style.rgb() != 0x000000) {
             xml.append("<w:color w:val=\"").append(String.format(Locale.ROOT, "%06X", style.rgb())).append("\"/>");
         }
-        xml.append("<w:sz w:val=\"").append(Math.max(2, Math.round(style.fontSize() * 2)))
+        if (widthScalePct < 100) {
+            xml.append("<w:w w:val=\"").append(widthScalePct).append("\"/>");
+        }
+        int halfPoints = Math.max(2, Math.round(style.fontSize() * 2));
+        xml.append("<w:sz w:val=\"").append(halfPoints)
+                .append("\"/><w:szCs w:val=\"").append(halfPoints)
                 .append("\"/></w:rPr><w:t xml:space=\"preserve\">")
                 .append(escapeXml(text)).append("</w:t></w:r>");
     }
@@ -972,6 +1096,8 @@ public class PdfTextAndTableConvertService {
         }
         return sb.toString();
     }
+
+    private record WordRun(GlyphCluster style, String text) {}
 
     private record ExtractedTable(int pageNumber, List<Float> anchors, List<List<List<GlyphCluster>>> rows) {}
 

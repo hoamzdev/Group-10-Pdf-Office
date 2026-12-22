@@ -222,7 +222,7 @@ class PdfAttachmentAndConvertServiceTests {
 
         Map<String, byte[]> docxEntries = unzip(textService.pdfToWord(upload, "docx"));
         String docXml = new String(docxEntries.get("word/document.xml"), StandardCharsets.UTF_8);
-        assertThat(docXml).contains("<v:imagedata");
+        assertThat(docXml).contains("<a:blip r:embed=\"rIdPage1\"/>");
         assertThat(docXml).contains("w:eastAsia=\"Arial\"");
         assertThat(docXml).contains("Invoice").contains("12345");
 
@@ -234,7 +234,7 @@ class PdfAttachmentAndConvertServiceTests {
 
         Map<String, byte[]> vectorDocx = unzip(textService.pdfToWord(vectorUpload, "docx"));
         String vectorDocXml = new String(vectorDocx.get("word/document.xml"), StandardCharsets.UTF_8);
-        assertThat(vectorDocXml).contains("<v:imagedata");
+        assertThat(vectorDocXml).contains("<a:blip r:embed=\"rIdPage1\"/>");
         assertThat(vectorDocXml).contains("w:val=\"CC3300\"");
 
         String styledRtf = new String(textService.pdfToTextOrRtf(vectorUpload, "rtf"), StandardCharsets.US_ASCII);

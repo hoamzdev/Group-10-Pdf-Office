@@ -786,9 +786,14 @@ export const useToolOperation = <TParams>(
           params,
         );
 
-        const errorMessage =
-          config.getErrorMessage?.(error) || extractErrorMessage(error);
-        actions.setError(errorMessage);
+        const customErrorMessage = config.getErrorMessage
+          ? await config.getErrorMessage(error)
+          : undefined;
+        if (customErrorMessage === null) {
+          actions.setError(null);
+        } else {
+          actions.setError(customErrorMessage || extractErrorMessage(error));
+        }
         actions.setStatus("");
       } finally {
         if (inspectionCancellation.current === cancellation)

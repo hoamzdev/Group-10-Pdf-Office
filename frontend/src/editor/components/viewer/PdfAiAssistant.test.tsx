@@ -211,4 +211,64 @@ describe("PDF assistant document scope", () => {
     expect(screen.getByText("Summarize this PDF")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Trang 2" })).toBeInTheDocument();
   });
+
+  it("applies in-place AI PDF edits directly without opening preview, keeps chat open/intact on immediate version switch, and supports undo", async () => {
+    const undo = vi.fn().mockResolvedValue(undefined);
+    let rerenderWithVersion!: (v: string) => void;
+    const onApplyPdfEdit = vi.fn(
+      async (
+        _blob: Blob,
+        onBeforeSwitch?: (h: {
+          newVersion: string;
+          undo: () => Promise<void>;
+        }) => void,
+      ) => {
+        const handle = { newVersion: "second", undo };
+        onBeforeSwitch?.(handle);
+        // Simulate Viewer switching version synchronously BEFORE onApplyPdfEdit resolves
+        rerenderWithVersion("second");
+        return handle;
+      },
+    );
+    mocks.chat.mockResolvedValueOnce({
+      answer: "Đã xoay toàn bộ trang PDF 90° và áp dụng trực tiếp vào tài liệu.",
+      pages: [],
+      artifact: {
+        filename: "current-rotated.pdf",
+        mediaType: "application/pdf",
+        base64: "JVBERi0=",
+        mode: "in-place",
+      },
+    });
+    const renderVersion = (v: string) => (
+      <MantineProvider>
+        <PdfAiAssistant
+          file={file}
+          version={v}
+          revision={0}
+          onApplyPdfEdit={onApplyPdfEdit}
+        />
+      </MantineProvider>
+    );
+    const view = render(renderVersion("first"));
+    rerenderWithVersion = (v: string) => view.rerender(renderVersion(v));
+
+    await open();
+    ask("Xoay 90 độ");
+    await waitFor(() => expect(onApplyPdfEdit).toHaveBeenCalledTimes(1));
+    expect(
+      screen.queryByRole("dialog", { name: "AI result preview" }),
+    ).not.toBeInTheDocument();
+
+    // Chat drawer must remain open with full message history and Undo button
+    expect(await screen.findByText("Xoay 90 độ")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Đã xoay toàn bộ trang PDF 90° và áp dụng trực tiếp vào tài liệu.",
+      ),
+    ).toBeInTheDocument();
+    const undoBtn = screen.getByRole("button", { name: "Hoàn tác" });
+    fireEvent.click(undoBtn);
+    await waitFor(() => expect(undo).toHaveBeenCalledTimes(1));
+  });
 });

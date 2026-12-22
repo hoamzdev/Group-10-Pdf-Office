@@ -1,11 +1,16 @@
 import i18n from "i18next";
 import { alert } from "@editor/components/toast";
+import type { ToastAlertType } from "@editor/components/toast/types";
 import { titleForStatus } from "@editor/services/httpErrorUtils";
 
 interface ErrorToastMapping {
   regex: RegExp;
   i18nKey: string;
   defaultMessage: string;
+  alertType?: ToastAlertType;
+  titleKey?: string;
+  defaultTitle?: string;
+  expandable?: boolean;
 }
 
 const MAPPINGS: ErrorToastMapping[] = [
@@ -21,6 +26,16 @@ const MAPPINGS: ErrorToastMapping[] = [
     i18nKey: "errors.incorrectPasswordProvided",
     defaultMessage: "The PDF password is incorrect or not provided.",
   },
+  {
+    regex:
+      /"code"\s*:\s*"no_images_found"|no embedded images were found in this pdf/i,
+    i18nKey: "extractImages.error.noImagesFound",
+    defaultMessage: "No images were found in this PDF.",
+    alertType: "warning",
+    titleKey: "extractImages.title",
+    defaultTitle: "Extract Images",
+    expandable: false,
+  },
 ];
 
 export function showSpecialErrorToast(
@@ -33,18 +48,23 @@ export function showSpecialErrorToast(
   for (const mapping of MAPPINGS) {
     if (mapping.regex.test(message)) {
       let body = mapping.defaultMessage;
+      let title = mapping.defaultTitle ?? titleForStatus(options?.status);
 
       if (i18n.isInitialized) {
         body = i18n.t(mapping.i18nKey, {
           defaultValue: mapping.defaultMessage,
         });
+        if (mapping.titleKey) {
+          title = i18n.t(mapping.titleKey, {
+            defaultValue: mapping.defaultTitle ?? title,
+          });
+        }
       }
-      const title = titleForStatus(options?.status);
       alert({
-        alertType: "error",
+        alertType: mapping.alertType ?? "error",
         title,
         body,
-        expandable: true,
+        expandable: mapping.expandable ?? true,
         isPersistentPopup: false,
       });
       return true;

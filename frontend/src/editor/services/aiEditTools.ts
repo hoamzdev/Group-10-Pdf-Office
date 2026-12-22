@@ -99,6 +99,7 @@ async function postPdfTool(
   fields: Record<string, unknown>,
   outputName: string,
   signal: AbortSignal,
+  mode: "in-place" | "new-file" = "in-place",
 ): Promise<AiArtifact> {
   const data = new FormData();
   data.append("fileInput", file, file.name);
@@ -115,7 +116,7 @@ async function postPdfTool(
       ? blob.type
       : inferOutputMimeType(outputName);
   const base64 = await blobToBase64(blob);
-  return { filename: outputName, mediaType, base64 };
+  return { filename: outputName, mediaType, base64, mode };
 }
 
 export function isEditToolName(name: string): name is EditToolName {
@@ -136,25 +137,25 @@ export async function executeEditTool(
       const rawAngle = Number(args.angle ?? 90);
       const angle = ((((Math.round(rawAngle / 90) * 90) % 360) + 360) % 360) || 90;
       const artifact = await postPdfTool("/api/v1/general/rotate-pdf", file, { angle }, `${stem}-rotated.pdf`, signal);
-      return { answer: `Đã xoay toàn bộ trang PDF ${angle}°. Mở bản xem trước để kiểm tra và tải về.`, pages, artifact };
+      return { answer: `Đã xoay toàn bộ trang PDF ${angle}° và áp dụng trực tiếp vào tài liệu.`, pages, artifact };
     }
     case "removePages": {
       const pageNumbers = String(args.pageNumbers ?? "").replace(/\s+/g, "");
       if (!pageNumbers) throw new Error("Thiếu danh sách trang cần xóa.");
       const artifact = await postPdfTool("/api/v1/general/remove-pages", file, { pageNumbers }, `${stem}-removed.pdf`, signal);
-      return { answer: `Đã xóa các trang (${pageNumbers}). Mở bản xem trước để kiểm tra và tải về.`, pages, artifact };
+      return { answer: `Đã xóa các trang (${pageNumbers}) và áp dụng trực tiếp vào tài liệu.`, pages, artifact };
     }
     case "rearrangePages": {
       const pageNumbers = String(args.pageNumbers ?? "").replace(/\s+/g, "");
       const customMode = args.customMode ? String(args.customMode) : undefined;
       const artifact = await postPdfTool("/api/v1/general/rearrange-pages", file, { pageNumbers, customMode }, `${stem}-reordered.pdf`, signal);
-      return { answer: "Đã sắp xếp lại thứ tự trang PDF. Mở bản xem trước để kiểm tra và tải về.", pages, artifact };
+      return { answer: "Đã sắp xếp lại thứ tự trang PDF và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "compressPdf": {
       const optimizeLevel = Math.min(9, Math.max(1, Math.round(Number(args.optimizeLevel ?? 5))));
       const grayscale = Boolean(args.grayscale ?? false);
       const artifact = await postPdfTool("/api/v1/misc/compress-pdf", file, { optimizeLevel, grayscale, lineArt: false, linearize: false }, `${stem}-compressed.pdf`, signal);
-      return { answer: `Đã nén PDF (mức ${optimizeLevel}). Mở bản xem trước để kiểm tra và tải về.`, pages, artifact };
+      return { answer: `Đã nén PDF (mức ${optimizeLevel}) và áp dụng trực tiếp vào tài liệu.`, pages, artifact };
     }
     case "addPageNumbers": {
       const position = Math.min(9, Math.max(1, Math.round(Number(args.position ?? 8))));
@@ -176,7 +177,7 @@ export async function executeEditTool(
         `${stem}-numbered.pdf`,
         signal,
       );
-      return { answer: "Đã đánh số trang PDF. Mở bản xem trước để kiểm tra và tải về.", pages, artifact };
+      return { answer: "Đã đánh số trang PDF và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "addWatermark": {
       const watermarkText = String(args.watermarkText ?? "CONFIDENTIAL");
@@ -201,17 +202,17 @@ export async function executeEditTool(
         `${stem}-watermarked.pdf`,
         signal,
       );
-      return { answer: `Đã đóng dấu watermark "${watermarkText}". Mở bản xem trước để kiểm tra và tải về.`, pages, artifact };
+      return { answer: `Đã đóng dấu watermark "${watermarkText}" và áp dụng trực tiếp vào tài liệu.`, pages, artifact };
     }
     case "removeBlanks": {
       const threshold = Number(args.threshold ?? 10);
       const whitePercent = Number(args.whitePercent ?? 99.9);
       const artifact = await postPdfTool("/api/v1/misc/remove-blanks", file, { threshold, whitePercent, includeBlankPages: false }, `${stem}-no-blanks.pdf`, signal);
-      return { answer: "Đã xóa các trang trắng khỏi PDF. Mở bản xem trước để kiểm tra và tải về.", pages, artifact };
+      return { answer: "Đã xóa các trang trắng và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "autoRotatePdf": {
       const artifact = await postPdfTool("/api/v1/misc/auto-rotate-pdf", file, {}, `${stem}-autorotated.pdf`, signal);
-      return { answer: "Đã tự động căn chỉnh hướng trang PDF. Mở bản xem trước để kiểm tra và tải về.", pages, artifact };
+      return { answer: "Đã tự động căn chỉnh hướng trang PDF và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "addPassword": {
       const password = String(args.password ?? "");
@@ -223,12 +224,12 @@ export async function executeEditTool(
         `${stem}-protected.pdf`,
         signal,
       );
-      return { answer: "Đã đặt mật khẩu bảo vệ PDF.", pages, artifact };
+      return { answer: "Đã đặt mật khẩu bảo vệ PDF và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "removePassword": {
       const password = String(args.password ?? "");
       const artifact = await postPdfTool("/api/v1/security/remove-password", file, { password }, `${stem}-unlocked.pdf`, signal);
-      return { answer: "Đã gỡ mật khẩu khỏi PDF. Mở bản xem trước để kiểm tra và tải về.", pages, artifact };
+      return { answer: "Đã gỡ mật khẩu khỏi PDF và áp dụng trực tiếp vào tài liệu.", pages, artifact };
     }
     case "addBookmark": {
       const title = String(args.title ?? "").trim();
@@ -237,16 +238,16 @@ export async function executeEditTool(
       const updated = await writePdfBookmarks(file, [{ title, pageNumber }]);
       const base64 = await blobToBase64(updated);
       return {
-        answer: `Đã thêm dấu trang "${title}" tại trang ${pageNumber}. Mở bản xem trước để kiểm tra và tải về.`,
+        answer: `Đã thêm dấu trang "${title}" tại trang ${pageNumber} và áp dụng trực tiếp vào tài liệu.`,
         pages,
-        artifact: { filename: `${stem}-bookmarked.pdf`, mediaType: "application/pdf", base64 },
+        artifact: { filename: `${stem}-bookmarked.pdf`, mediaType: "application/pdf", base64, mode: "in-place" },
       };
     }
     case "convertPdf": {
       const format = String(args.format ?? "").toLowerCase();
       const spec = CONVERT_ENDPOINTS[format];
       if (!spec) throw new Error(`Định dạng chuyển đổi không được hỗ trợ: ${format}`);
-      const artifact = await postPdfTool(spec.url, file, spec.extra ?? {}, `${stem}.${spec.ext}`, signal);
+      const artifact = await postPdfTool(spec.url, file, spec.extra ?? {}, `${stem}.${spec.ext}`, signal, "new-file");
       return { answer: `Đã chuyển đổi PDF sang ${format.toUpperCase()} (${artifact.filename}).`, pages, artifact };
     }
   }

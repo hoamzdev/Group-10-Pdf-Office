@@ -60,7 +60,9 @@ interface BaseToolOperationConfig<TParams, TEndpoint extends ToolEndpoint> {
 
   responseHandler?: ResponseHandler;
 
-  getErrorMessage?: (error: unknown) => string;
+  getErrorMessage?: (
+    error: unknown,
+  ) => string | null | Promise<string | null>;
 
   defaultParameters?: TParams;
 

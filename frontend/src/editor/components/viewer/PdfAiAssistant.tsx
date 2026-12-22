@@ -23,6 +23,8 @@ const PdfAiResultPreview = lazy(() => import("./PdfAiResultPreview"));
 interface Message extends AiTurn {
   pages?: number[];
   artifact?: AiArtifact | null;
+  appliedEditId?: string;
+  reverted?: boolean;
 }
 interface ChatSessionState {
   messages: Message[];
@@ -30,8 +32,31 @@ interface ChatSessionState {
   selectedSnippet: string;
 }
 
+export interface AiAppliedEditHandle {
+  newVersion: string;
+  undo: () => Promise<void>;
+}
+
+export type ApplyPdfEditFn = (
+  blob: Blob,
+  onBeforeSwitch?: (handle: AiAppliedEditHandle) => void,
+) => Promise<AiAppliedEditHandle | null>;
+
 const MAX_CHAT_SESSIONS = 50;
 const chatSessions = new Map<string, ChatSessionState>();
+const reopenSessionKeys = new Set<string>();
+const appliedEditUndos = new Map<
+  string,
+  { prevVersion: string; undo: () => Promise<void> }
+>();
+let nextAppliedEditSeq = 1;
+
+function base64ToPdfBlob(base64: string): Blob {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: "application/pdf" });
+}
 
 function readChatSession(key: string): ChatSessionState | undefined {
   return chatSessions.get(key);
@@ -54,6 +79,8 @@ function writeChatSession(key: string, state: ChatSessionState): void {
 /** Clears cached AI chat sessions (used by tests to isolate runs). */
 export function resetPdfAiChatSessions(): void {
   chatSessions.clear();
+  reopenSessionKeys.clear();
+  appliedEditUndos.clear();
 }
 
 export interface PdfAiAssistantProps {
@@ -61,7 +88,9 @@ export interface PdfAiAssistantProps {
   version: string;
   revision: number;
   rightOffset?: number;
+  isLocked?: boolean;
   onOpenChange?: (opened: boolean) => void;
+  onApplyPdfEdit?: ApplyPdfEditFn;
 }
 
 export function PdfAiAssistant(props: PdfAiAssistantProps) {
@@ -73,13 +102,21 @@ function DocumentChat({
   version,
   revision,
   rightOffset = 0,
+  isLocked = false,
   onOpenChange,
+  onApplyPdfEdit,
 }: PdfAiAssistantProps) {
   const sessionKey = `${version}:${revision}`;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { exportActions, scrollActions, getDocumentPermissions } = useViewer();
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(() => {
+    if (reopenSessionKeys.has(sessionKey)) {
+      reopenSessionKeys.delete(sessionKey);
+      return true;
+    }
+    return false;
+  });
 
   useEffect(() => {
     onOpenChange?.(opened);
@@ -98,6 +135,7 @@ function DocumentChat({
     () => readChatSession(sessionKey)?.selectedSnippet ?? "",
   );
   const [pending, setPending] = useState(false);
+  const [revertingEditId, setRevertingEditId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [previewArtifact, setPreviewArtifact] = useState<AiArtifact | null>(
     null,
@@ -247,6 +285,47 @@ function DocumentChat({
         );
       }
       if (abort.signal.aborted || token !== generation.current) return;
+      const shouldApplyInPlace =
+        reply.artifact?.mode === "in-place" && Boolean(onApplyPdfEdit);
+      if (shouldApplyInPlace && reply.artifact && onApplyPdfEdit) {
+        let transferred = false;
+        const transferToNewVersion = (applied: AiAppliedEditHandle) => {
+          if (transferred) return;
+          transferred = true;
+          const editId = `ai-edit-${nextAppliedEditSeq++}`;
+          appliedEditUndos.set(editId, {
+            prevVersion: version,
+            undo: applied.undo,
+          });
+          const nextMessages: Message[] = [
+            ...previous,
+            { role: "user", content: displayContent },
+            {
+              role: "assistant",
+              content: reply.answer,
+              pages: reply.pages,
+              appliedEditId: editId,
+            },
+          ];
+          const nextSessionKey = `${applied.newVersion}:${revision}`;
+          pendingRevertRef.current = null;
+          writeChatSession(nextSessionKey, {
+            messages: nextMessages,
+            draft: "",
+            selectedSnippet: "",
+          });
+          reopenSessionKeys.add(nextSessionKey);
+          setMessages(nextMessages);
+        };
+        const applied = await onApplyPdfEdit(
+          base64ToPdfBlob(reply.artifact.base64),
+          transferToNewVersion,
+        );
+        if (applied) {
+          transferToNewVersion(applied);
+          return;
+        }
+      }
       setMessages((value) => [
         ...value,
         {
@@ -270,6 +349,32 @@ function DocumentChat({
         controller.current = null;
         composer.current?.focus();
       }
+    }
+  }
+
+  async function undoAppliedEdit(editId: string) {
+    const entry = appliedEditUndos.get(editId);
+    if (!entry || revertingEditId) return;
+    setRevertingEditId(editId);
+    setError("");
+    try {
+      const updatedMessages = messages.map((msg) =>
+        msg.appliedEditId === editId ? { ...msg, reverted: true } : msg,
+      );
+      const prevSessionKey = `${entry.prevVersion}:${revision}`;
+      writeChatSession(prevSessionKey, {
+        messages: updatedMessages,
+        draft,
+        selectedSnippet,
+      });
+      reopenSessionKeys.add(prevSessionKey);
+      appliedEditUndos.delete(editId);
+      setMessages(updatedMessages);
+      await entry.undo();
+    } catch (err) {
+      setError(aiError(err));
+    } finally {
+      setRevertingEditId(null);
     }
   }
 
@@ -301,7 +406,7 @@ function DocumentChat({
 
   return (
     <>
-      {!opened && (
+      {!opened && !isLocked && (
         <button
           type="button"
           className="pdf-ai-fab"
@@ -385,7 +490,7 @@ function DocumentChat({
                   <button
                     type="button"
                     key={text}
-                    disabled={!ready || settingsLoading || pending}
+                    disabled={!ready || isLocked || settingsLoading || pending}
                     onClick={() => void send(text)}
                   >
                     <span>{text}</span>
@@ -455,6 +560,25 @@ function DocumentChat({
                   {t("ai.preview.open", "Preview results")}
                 </Button>
               )}
+              {message.appliedEditId && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={
+                    message.reverted ||
+                    !appliedEditUndos.has(message.appliedEditId) ||
+                    revertingEditId !== null
+                  }
+                  leftSection={<Icon name="undo-2" size={16} />}
+                  onClick={() => void undoAppliedEdit(message.appliedEditId!)}
+                >
+                  {message.reverted
+                    ? t("ai.edit.reverted", "Đã hoàn tác")
+                    : revertingEditId === message.appliedEditId
+                      ? t("ai.edit.reverting", "Đang hoàn tác…")
+                      : t("ai.edit.undo", "Hoàn tác")}
+                </Button>
+              )}
             </article>
           ))}
           {pending && (
@@ -469,6 +593,14 @@ function DocumentChat({
           {error && (
             <Alert color="red" role="alert" mb="sm">
               {error}
+            </Alert>
+          )}
+          {isLocked && (
+            <Alert color="yellow" mb="sm">
+              {t(
+                "ai.chat.lockedNotice",
+                "Tài liệu đang được bảo vệ bằng mật khẩu. Mở khóa để tiếp tục chat, hoặc bấm Hoàn tác để quay lại bản trước.",
+              )}
             </Alert>
           )}
           {settingsLoading ? (
@@ -529,7 +661,7 @@ function DocumentChat({
               minRows={2}
               maxRows={5}
               maxLength={4000}
-              disabled={!ready || settingsLoading || pending}
+              disabled={!ready || isLocked || settingsLoading || pending}
               aria-label={t("ai.chat.placeholder", "Ask about this PDF…")}
               placeholder={t("ai.chat.placeholder", "Ask about this PDF…")}
               onKeyDown={(event) => {
@@ -547,7 +679,8 @@ function DocumentChat({
               type="button"
               className="pdf-ai-send"
               disabled={
-                !pending && (!ready || !draft.trim() || settingsLoading)
+                !pending &&
+                (!ready || isLocked || !draft.trim() || settingsLoading)
               }
               aria-label={
                 pending

@@ -1049,6 +1049,63 @@ const EmbedPdfViewerContent = ({
     ],
   );
 
+  const handleAiApplyPdfEdit = useCallback(
+    async (
+      modifiedBlob: Blob,
+      onBeforeSwitch?: (handle: {
+        newVersion: string;
+        undo: () => Promise<void>;
+      }) => void,
+    ) => {
+      if (!currentFile || activeFileIds.length === 0) return null;
+      const prevFile = currentFile;
+      const prevFileId = currentFileStableId;
+      if (!prevFileId) return null;
+      const parentStub = selectors.getHVHFileStub(prevFileId);
+      if (!parentStub) return null;
+
+      await assertSignedPdfsEditable([prevFile], undefined, true);
+      const filename = prevFile.name || "document.pdf";
+      const nextFile = new File([modifiedBlob], filename, {
+        type: "application/pdf",
+      });
+      rememberPlainPdfExport(prevFile, nextFile);
+
+      const { hvhFiles, stubs } = await createHVHFilesAndStubs(
+        [nextFile],
+        parentStub,
+        selectedTool ?? "annotate",
+      );
+      const newFileId = stubs[0]?.id;
+      const newHvhFile = hvhFiles[0];
+      if (!newFileId || !newHvhFile) return null;
+
+      const newVersion = getFormFillFileId(newHvhFile) ?? newFileId;
+      const handle = {
+        newVersion,
+        undo: async () => {
+          await actions.undoConsumeFiles([prevFile], [parentStub], [newFileId]);
+          setActiveFileId(prevFileId);
+        },
+      };
+
+      onBeforeSwitch?.(handle);
+      await actions.consumeFiles([prevFileId], hvhFiles, stubs);
+      setActiveFileId(newFileId);
+
+      return handle;
+    },
+    [
+      currentFile,
+      currentFileStableId,
+      activeFileIds.length,
+      selectors,
+      selectedTool,
+      setActiveFileId,
+      actions,
+    ],
+  );
+
   useEffect(() => {
     if (previewFile) return;
 
@@ -1424,7 +1481,7 @@ const EmbedPdfViewerContent = ({
   const isAiChatPanelVisible =
     isAiChatOpen &&
     currentFile instanceof File &&
-    Boolean(currentFileId && effectiveFile && !isCurrentFileLocked);
+    Boolean(currentFileId && effectiveFile);
   const totalLeftMargin = isBookmarkSidebarVisible ? sidebarWidthRem : 0;
   const totalRightMargin =
     (isThumbnailSidebarVisible ? sidebarWidthRem : 0) +
@@ -1588,13 +1645,15 @@ const EmbedPdfViewerContent = ({
         </>
       )}
 
-      {currentFile instanceof File && currentFileId && effectiveFile && !isCurrentFileLocked && (
+      {currentFile instanceof File && currentFileId && effectiveFile && (
         <PdfAiAssistant
           file={currentFile}
           version={currentFileId}
           revision={aiRevision}
           rightOffset={totalRightMargin}
+          isLocked={isCurrentFileLocked}
           onOpenChange={setIsAiChatOpen}
+          onApplyPdfEdit={handleAiApplyPdfEdit}
         />
       )}
 

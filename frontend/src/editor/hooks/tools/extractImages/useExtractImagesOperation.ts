@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import axios from "axios";
 import { useTranslation } from "react-i18next";
 import {
   useToolOperation,
@@ -10,6 +11,7 @@ import {
   type ToolEndpoint,
 } from "@editor/hooks/tools/shared/toolApiMapping";
 import { createStandardErrorHandler } from "@editor/utils/toolErrorHandler";
+import { normalizeAxiosErrorData } from "@editor/services/errorUtils";
 import {
   ExtractImagesParameters,
   defaultParameters,
@@ -18,6 +20,30 @@ import { useToolResources } from "@editor/hooks/tools/shared/useToolResources";
 
 const ENDPOINT = "/api/v1/misc/extract-images" satisfies ToolEndpoint;
 type ExtractImagesApiParams = ToolApiParams[typeof ENDPOINT];
+
+const NO_IMAGES_FOUND_REGEX =
+  /"code"\s*:\s*"no_images_found"|no embedded images were found in this pdf/i;
+
+const isNoImagesFoundError = async (error: unknown): Promise<boolean> => {
+  if (!axios.isAxiosError(error) || error.response?.status !== 422) {
+    return false;
+  }
+  const normalized = await normalizeAxiosErrorData(error.response.data);
+  if (typeof normalized === "string") {
+    return NO_IMAGES_FOUND_REGEX.test(normalized);
+  }
+  if (normalized && typeof normalized === "object") {
+    const { code, message } = normalized as {
+      code?: unknown;
+      message?: unknown;
+    };
+    if (code === "no_images_found") return true;
+    if (typeof message === "string" && NO_IMAGES_FOUND_REGEX.test(message)) {
+      return true;
+    }
+  }
+  return false;
+};
 
 export const extractImagesToApiParams = (
   parameters: ExtractImagesParameters,
@@ -52,20 +78,31 @@ export const useExtractImagesOperation = () => {
 
   const responseHandler = useCallback(
     async (blob: Blob, _originalFiles: File[]): Promise<File[]> => {
-      
       return await extractZipFiles(blob);
     },
     [extractZipFiles],
   );
 
+  const fallbackErrorHandler = createStandardErrorHandler(
+    t(
+      "extractImages.error.failed",
+      "An error occurred while extracting images from the PDF.",
+    ),
+  );
+
+  const getErrorMessage = useCallback(
+    async (error: unknown): Promise<string | null> => {
+      if (await isNoImagesFoundError(error)) {
+        return null;
+      }
+      return fallbackErrorHandler(error);
+    },
+    [fallbackErrorHandler],
+  );
+
   return useToolOperation<ExtractImagesParameters>({
     ...extractImagesOperationConfig,
     responseHandler,
-    getErrorMessage: createStandardErrorHandler(
-      t(
-        "extractImages.error.failed",
-        "An error occurred while extracting images from the PDF.",
-      ),
-    ),
+    getErrorMessage,
   });
 };

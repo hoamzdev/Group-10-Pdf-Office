@@ -22,6 +22,7 @@ export interface AiArtifact {
   filename: string;
   mediaType: string;
   base64: string;
+  mode?: "in-place" | "new-file";
 }
 export interface AiReply {
   answer: string;

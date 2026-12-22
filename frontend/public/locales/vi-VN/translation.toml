@@ -4348,6 +4348,7 @@ title = "Trích xuất hình ảnh"
 
 [extractImages.error]
 failed = "Đã xảy ra lỗi khi trích xuất hình ảnh từ PDF."
+noImagesFound = "Không tìm thấy hình ảnh nào trong tệp PDF này."
 
 [extractImages.settings]
 title = "Cài đặt"

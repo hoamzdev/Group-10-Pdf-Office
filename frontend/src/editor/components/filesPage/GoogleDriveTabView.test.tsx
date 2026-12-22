@@ -1,12 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MantineProvider } from "@mantine/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { GoogleDriveTabView } from "@editor/components/filesPage/GoogleDriveTabView";
 
-const { listFiles, selectFiles } = vi.hoisted(() => ({
+const { listFiles } = vi.hoisted(() => ({
   listFiles: vi.fn(),
-  selectFiles: vi.fn(),
 }));
 vi.mock("@editor/services/googleDriveService", () => ({
   GOOGLE_DRIVE_FOLDER_MIME: "application/vnd.google-apps.folder",
@@ -14,7 +13,6 @@ vi.mock("@editor/services/googleDriveService", () => ({
   isGoogleDriveConnected: () => false,
   authorizeGoogleDrive: async () => "token",
   listGoogleDriveFiles: listFiles,
-  selectGoogleDriveFiles: selectFiles,
   disconnectGoogleDrive: vi.fn(),
   downloadGoogleDriveFile: vi.fn(),
   uploadGoogleDriveFile: vi.fn(),
@@ -24,7 +22,6 @@ vi.mock("@editor/components/toast", () => ({ alert: vi.fn() }));
 
 beforeEach(() => {
   listFiles.mockReset();
-  selectFiles.mockReset();
 });
 
 describe("Drive connection results", () => {
@@ -63,28 +60,5 @@ describe("Drive connection results", () => {
       "token",
       expect.objectContaining({ allAccessible: true }),
     );
-  });
-
-  it("lets the user explicitly share new files using Google Picker", async () => {
-    listFiles.mockResolvedValue({ files: [] });
-    selectFiles.mockResolvedValue({
-      accessToken: "token",
-      docs: [{ id: "chosen" }],
-    });
-    render(
-      <MantineProvider>
-        <GoogleDriveTabView onOpen={vi.fn()} onImport={vi.fn()} />
-      </MantineProvider>,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Kết nối Google Drive" }),
-    );
-    const choose = await screen.findByRole("button", {
-      name: "Choose files from Google Drive",
-    });
-    await act(async () => {
-      fireEvent.click(choose);
-    });
-    expect(selectFiles).toHaveBeenCalledTimes(1);
   });
 });

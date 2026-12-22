@@ -12,7 +12,6 @@ import {
   googleDriveConfigured,
   isGoogleDriveConnected,
   listGoogleDriveFiles,
-  selectGoogleDriveFiles,
   uploadGoogleDriveFile,
   type GoogleDriveItem,
 } from "@editor/services/googleDriveService";
@@ -134,29 +133,6 @@ export function GoogleDriveTabView({
 
   const handleConnect = async () => {
     await loadFolder(currentFolder.id, activeSearch);
-  };
-
-  const handleChooseFiles = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const selection = await selectGoogleDriveFiles();
-      if (!selection.docs.length) return;
-      setConnected(true);
-      setSearchInput("");
-      setActiveSearch("");
-      setBreadcrumbs([
-        {
-          id: "root",
-          name: t("googleDrive.myDrive", "Files shared with this app"),
-        },
-      ]);
-      await loadFolder("root", "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleDisconnect = async () => {
@@ -376,15 +352,6 @@ export function GoogleDriveTabView({
         </Group>
 
         <Group gap="xs" wrap="wrap">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={loading || uploading}
-            leftSection={<Icon name="file-plus" size={16} />}
-            onClick={() => void handleChooseFiles()}
-          >
-            {t("googleDrive.chooseFiles", "Choose files from Google Drive")}
-          </Button>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -441,13 +408,6 @@ export function GoogleDriveTabView({
           </Button>
         </Group>
       </Group>
-
-      <Text size="xs" c="dimmed" mb="sm">
-        {t(
-          "googleDrive.perFileAccess",
-          "Only files created by this app or explicitly chosen in Google's file picker appear here.",
-        )}
-      </Text>
 
       {error && (
         <div
