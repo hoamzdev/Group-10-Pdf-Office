@@ -1,15 +1,12 @@
 import react from "@vitejs/plugin-react-swc";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv } from "vite";
-import type { PluginOption, Rollup } from "vite";
+import type { Rollup } from "vite";
 import type { PreRenderedAsset } from "rollup";
 import tsconfigPaths from "vite-tsconfig-paths";
-// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
-// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { embedpdfFontFallbackPlugin } from "./scripts/embedpdfFontFallbackPatch.mts";
 import { viteStaticCopy } from "vite-plugin-static-copy";
-// oxlint-disable-next-line no-restricted-imports -- build-time config validation
 import { validateDesktopGoogleDriveConfig } from "./scripts/desktopGoogleDriveConfig.mjs";
 
 const DESKTOP_TSCONFIG = "./tsconfig.desktop.vite.json";
@@ -118,17 +115,6 @@ export default defineConfig(async ({ command }) => {
       tsconfigPaths({
         projects: [DESKTOP_TSCONFIG],
       }),
-      ...(process.env.ANALYZE === "true"
-        ? [
-            (await import("rollup-plugin-visualizer")).visualizer({
-              filename: "dist/stats.json",
-              template: "raw-data",
-              gzipSize: true,
-              brotliSize: true,
-              emitFile: false,
-            }) as PluginOption,
-          ]
-        : []),
       viteStaticCopy({
         targets: [
           {
@@ -182,8 +168,6 @@ export default defineConfig(async ({ command }) => {
         output: {
           assetFileNames: mjsToJsAssetFileNames,
           manualChunks(id: string, meta: ManualChunkMeta) {
-            if (id.includes("material-symbols-icons.json"))
-              return "vendor-iconset";
             if (id.includes("?url")) return undefined;
             if (id.includes("vite/preload-helper")) return "vendor-preload";
 
@@ -203,20 +187,14 @@ export default defineConfig(async ({ command }) => {
             }
             if (inScope(pkg, "@embedpdf")) return "vendor-embedpdf";
             if (isMarkdownPackage(pkg)) return "vendor-markdown";
-            if (pkg === "@mui/icons-material") return "vendor-mui-icons";
-            if (pkg === "@iconify/react") return "vendor-iconify";
             if (
               pkg.includes("react") ||
               pkg === "scheduler" ||
-              inScope(pkg, "@mantine") ||
-              inScope(pkg, "@mui") ||
-              inScope(pkg, "@emotion") ||
-              inScope(pkg, "@iconify")
+              inScope(pkg, "@mantine")
             ) {
               return startupModules(meta).has(id) ? "vendor-ui" : undefined;
             }
-            if (pkg === "@cantoo/pdf-lib" || pkg === "pdf-lib")
-              return "vendor-pdflib";
+            if (pkg === "@cantoo/pdf-lib") return "vendor-pdflib";
             if (pkg === "jszip" || pkg === "pako") return "vendor-zip";
             if (pkg.includes("i18next")) return "vendor-i18n";
           },

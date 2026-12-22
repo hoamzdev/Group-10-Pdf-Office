@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import tsconfigPaths from "vite-tsconfig-paths";
-// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { iconSvgr } from "./scripts/icons/svgrOptions.mts";
-// oxlint-disable-next-line no-restricted-imports -- config runs in node, before the aliases exist
 import { embedpdfFontFallbackPlugin } from "./scripts/embedpdfFontFallbackPatch.mts";
 
 const frontendPackage: { dependencies: Record<string, string> } = JSON.parse(
@@ -44,7 +42,6 @@ export default defineConfig({
       reporter: ["text", "json", "html"],
       exclude: [
         "node_modules/",
-        "src/editor/setupTests.ts",
         "src/editor/setupTests.ts",
         "**/*.d.ts",
         "src/editor/tests/test-fixtures/**",
