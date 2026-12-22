@@ -141,4 +141,4 @@ pdf-office/
 - **Lỗi kết nối backend từ app desktop:** kiểm tra `VITE_DESKTOP_BACKEND_URL` trong `frontend/.env.desktop` có khớp với cổng backend (`8080` hoặc `8081`) đang chạy hay không.
 
 ## Tác giả
-[hoamzdev](https://github.com/hoamzdev)
+[hoamzdev](https://github.com/hoamzdev) & [hung146164](https://github.com/hung146164) & [wenwu19](https://github.com/WuDev19)
