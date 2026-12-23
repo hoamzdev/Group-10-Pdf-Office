@@ -12,13 +12,10 @@ import { ViewerProvider } from "@editor/contexts/ViewerContext";
 import { SignatureProvider } from "@editor/contexts/SignatureContext";
 import { SigningOverlayProvider } from "@editor/contexts/SigningOverlayContext";
 import { AnnotationProvider } from "@editor/contexts/AnnotationContext";
-import { TourOrchestrationProvider } from "@editor/contexts/TourOrchestrationContext";
-import { BannerProvider } from "@editor/contexts/BannerContext";
 import ErrorBoundary from "@editor/components/shared/ErrorBoundary";
 import { useAppInitialization } from "@editor/hooks/useAppInitialization";
 import { useLogoAssets } from "@editor/hooks/useLogoAssets";
 import { useManifestUrl } from "@editor/hooks/useManifestUrl";
-import { UpdateStartupPopup } from "@editor/components/shared/UpdateStartupPopup";
 import { FolderProvider } from "@editor/contexts/FolderContext";
 import { WorkbenchSessionPersistence } from "@editor/components/session/WorkbenchSessionPersistence";
 import { retireLegacyFolderWorker } from "@editor/services/retireLegacyFolderWorker";
@@ -96,12 +93,8 @@ function ServerDefaultsSync() {
 export function AppProviders({ children }: AppProvidersProps) {
   return (
     <ErrorBoundary>
-      <BannerProvider>
-        <ServerDefaultsSync />
-        {/* Auto-popup on startup when a newer HVH PDF release is available.
-              No-ops inside Tauri — the desktop popup handles that flow. */}
-        <UpdateStartupPopup />
-        <FileContextProvider enableUrlSync={true} enablePersistence={true}>
+      <ServerDefaultsSync />
+      <FileContextProvider enableUrlSync={true} enablePersistence={true}>
           <FolderProvider>
             <AppInitializer />
             <BrandingAssetManager />
@@ -115,10 +108,8 @@ export function AppProviders({ children }: AppProvidersProps) {
                           <SigningOverlayProvider>
                             <AnnotationProvider>
                               <WorkbenchBarProvider>
-                                <TourOrchestrationProvider>
-                                  <WorkbenchSessionPersistence />
-                                  {children}
-                                </TourOrchestrationProvider>
+                                <WorkbenchSessionPersistence />
+                                {children}
                               </WorkbenchBarProvider>
                             </AnnotationProvider>
                           </SigningOverlayProvider>
@@ -130,8 +121,7 @@ export function AppProviders({ children }: AppProvidersProps) {
               </FilesModalProvider>
             </NavigationProvider>
           </FolderProvider>
-        </FileContextProvider>
-      </BannerProvider>
+      </FileContextProvider>
     </ErrorBoundary>
   );
 }

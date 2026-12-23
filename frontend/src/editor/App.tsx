@@ -7,9 +7,6 @@ import { LoadingFallback } from "@editor/components/shared/LoadingFallback";
 import { AppFrame } from "@editor/components/layout/AppFrame";
 
 const Landing = lazy(() => import("@editor/routes/Landing"));
-const Onboarding = lazy(
-  () => import("@editor/components/onboarding/Onboarding"),
-);
 
 import "@editor/styles/tailwind.css";
 import "@editor/styles/index.css";
@@ -34,7 +31,6 @@ function MainApp() {
     <AppProviders>
       <AppLayout>
         <MainRoutes />
-        <Onboarding />
       </AppLayout>
     </AppProviders>
   );

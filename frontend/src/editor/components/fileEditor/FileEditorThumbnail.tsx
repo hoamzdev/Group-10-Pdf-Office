@@ -18,7 +18,6 @@ import {
   PolicyBadges,
   type FileItemPolicyRef,
 } from "@editor/components/shared/PolicyBadges";
-import { PolicyEnforcingOverlay } from "@editor/components/shared/PolicyEnforcingOverlay";
 import { zipFileService } from "@editor/services/zipFileService";
 
 import styles from "@editor/components/fileEditor/FileEditorThumbnail.module.css";
@@ -539,15 +538,6 @@ const FileEditorThumbnail = ({
                   </Stack>
                 </div>
               )}
-
-              {/* Policy enforcement overlay — shown while any policy is in-flight */}
-              <PolicyEnforcingOverlay
-                enforcing={policyEnforcing && !enforcingDismissed}
-                zIndex={2}
-                onDismiss={() => setEnforcingDismissed(true)}
-                accentVar={enforcingPolicy?.accentColor}
-                policyKey={enforcingPolicy?.id}
-              />
 
               {/* Thumbnail image or loading state */}
               <DocumentThumbnail

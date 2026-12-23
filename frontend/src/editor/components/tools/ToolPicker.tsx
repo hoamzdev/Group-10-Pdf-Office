@@ -15,7 +15,6 @@ import { useToolWorkflowData } from "@editor/contexts/ToolWorkflowContext";
 import { useIsScrolled } from "@editor/hooks/useIsScrolled";
 import { ToolId } from "@editor/types/toolId";
 import { getSubcategoryLabel } from "@editor/data/toolsTaxonomy";
-import { ToolPickerFooterExtensions } from "@editor/components/tools/toolPicker/ToolPickerFooterExtensions";
 
 interface ToolPickerProps {
   selectedToolKey: string | null;
@@ -276,7 +275,6 @@ const ToolPicker = ({
           </>
         )}
       </Box>
-      <ToolPickerFooterExtensions />
     </Box>
   );
 };

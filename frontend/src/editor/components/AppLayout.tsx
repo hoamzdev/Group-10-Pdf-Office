@@ -1,5 +1,4 @@
 import { ReactNode } from "react";
-import { useBanner } from "@editor/contexts/BannerContext";
 import NavigationWarningModal from "@editor/components/shared/NavigationWarningModal";
 
 interface AppLayoutProps {
@@ -7,8 +6,6 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const { banner } = useBanner();
-
   return (
     <>
       <style>{`
@@ -23,7 +20,6 @@ export function AppLayout({ children }: AppLayoutProps) {
           flexDirection: "column",
         }}
       >
-        {banner}
         <div style={{ flex: 1, minHeight: 0, height: 0 }}>{children}</div>
       </div>
       <NavigationWarningModal />
